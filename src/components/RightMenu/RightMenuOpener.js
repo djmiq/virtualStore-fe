@@ -1,6 +1,6 @@
-import {CgMenuRound} from 'react-icons/cg';
+import {AiOutlineLeftCircle} from 'react-icons/ai';
 
 export const RightMenuOpener = (props) => {
     const {setRightMenuOpened} = props
-    return (<div className='rightMenuTrigger'><CgMenuRound onClick={() => setRightMenuOpened(true)}/></div>)
+    return (<div className='rightMenuTrigger'><AiOutlineLeftCircle onClick={() => setRightMenuOpened(true)}/></div>)
 }

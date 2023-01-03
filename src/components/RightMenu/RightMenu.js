@@ -1,4 +1,4 @@
-import {RiCloseCircleLine} from 'react-icons/ri';
+import { RiCloseCircleLine } from 'react-icons/ri';
 import { CenterMenuComponent } from './CenterMenuComponent';
 import './RightMenu.scss';
 
@@ -9,7 +9,7 @@ export const RightMenu = (props) => {
             <div className="modal-content">
                 <div className='top-menu-content'><RiCloseCircleLine onClick={()=>{setRightMenuOpened(false)}} /></div>
                 <div><CenterMenuComponent backgroundImage={backgroundImage} setBackgroundImage={setBackgroundImage} /></div>
-                <div>bottom</div>
+                <div>{/*bottom*/}</div>
             </div>
         </div>
     )
