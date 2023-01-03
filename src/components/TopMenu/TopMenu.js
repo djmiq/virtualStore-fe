@@ -1,8 +1,9 @@
 import './TopMenu.scss';
 import { BiMove, BiRotateLeft, BiCrop, BiCopy, BiSave } from 'react-icons/bi';
+import { GiWireframeGlobe } from 'react-icons/gi';
 
 export const TopMenu = (props) => {
-    const { setTransformControlsMode, transformControlsMode, objectOnCanvas } = props;
+    const { setTransformControlsMode, transformControlsMode, objectOnCanvas} = props;
     const sendConfigToAPI = async () => {
         await console.log(objectOnCanvas);
     }
