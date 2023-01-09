@@ -4,8 +4,6 @@ import * as THREE from "three";
 export const Object = (props) => {
     const boxRef = useRef();
 
-    const {wireframeMode} = props;
-
     const allObjects = {
         regal_133x78: new THREE.BoxGeometry(1.33, 1.8, 0.78),
         regal_133x48: new THREE.BoxGeometry(1.33, 1.8, 0.48),
@@ -17,13 +15,11 @@ export const Object = (props) => {
         regal_80x28: new THREE.BoxGeometry(0.8, 1.8, 0.28),
     }
 
-    console.log(boxRef.current);
-
     return (
         <>
-            <mesh {...props} ref={boxRef} >
+            <mesh {...props} ref={boxRef} userData={{objectId: props.uniqueId, shapeId: props.shapeId, address: props.address, department: props.department, color: props.color}} rotation={[0, props.rotation, 0]} >
                 <primitive object={allObjects[props.shape]} attach={"geometry"} />
-                <meshToonMaterial wireframeGeometry={true} color='purple' />
+                <meshPhongMaterial wireframeLinecap='square' emissive={0xBE2323} shininess={10} color={'#'+props.color} />
             </mesh>
         </>
     )

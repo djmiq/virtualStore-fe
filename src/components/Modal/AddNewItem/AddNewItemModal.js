@@ -1,26 +1,59 @@
 import './AddNewItemModal.scss';
 import { Object } from '../../Objects/Object';
-import { v4 as uuidv4 } from 'uuid';
+import { API_URL } from '../../../env';
+import axios from 'axios';
+import { Suspense, useEffect, useState } from 'react';
 
 export const AddNewItemModal = (props) => {
+    const {orbitRef} = props;
+    const [catalogueRows, setCatalogueRows] = useState([]);
+    const addObjectToCanvasHandler = (element) => {
+        let body = {
+            shopId: '518',
+            items: 
+            [
+                {
+                    uniqueId: 0,
+                    shapeId: element.shapeId,
+                    objectName: element.name,
+                    color: element.color,
+                    x: Number(orbitRef.current.target.x*100).toFixed(0),
+                    y: Number(orbitRef.current.target.z*100).toFixed(0),
+                    w: element.width,
+                    h: element.height,
+                    rotation: 0
+                }
+            ]
+        };
 
-    const {orbitRef, wireframeMode} = props;
-
-    const addObjectToCanvasHandler = (shape) => {
-        props.setObjectOnCanvas((prevState)=>[...prevState, <Object idObject={uuidv4()} shape={shape} position={[orbitRef.current.target.x, 0.9, orbitRef.current.target.z]} />])
+        const headers = { 
+            'Content-Type': 'application/json'
+        };
+        axios.post(API_URL+'/VirtualStore/newElement', JSON.stringify(body), {headers})
+            .then((result) => {
+                result.data.items.forEach(item=>{
+                    props.setObjectOnCanvas((prevState)=>[...prevState, <Object key={item.uniqueId} shapeId={item.shapeId} uniqueId={item.uniqueId} shape={item.objectName} color={item.color} rotation={item.rotation} position={[item.x/100, item.h/100/2, item.y/100]} />])
+                })
+            }).catch((err) => {
+                console.log(err);
+            });
         props.setAddItemModalOpen(false);
     }
 
+    useEffect(()=>{
+        axios.get(API_URL+'/VirtualStore/getCatalogue')
+            .then(response=>{
+                setCatalogueRows(response.data.catalogueRows)
+            })
+    }, [])
+
     return (
         <div className="add-new-item-modal-container">
-            <div className='item' onClick={()=>addObjectToCanvasHandler("regal_133x78")}>Regał 133x78cm</div>
-            <div className='item' onClick={()=>addObjectToCanvasHandler("regal_133x48")}>Regał 133x48cm</div>
-            <div className='item' onClick={()=>addObjectToCanvasHandler("regal_133x38")}>Regał 133x38cm</div>
-            <div className='item' onClick={()=>addObjectToCanvasHandler("regal_80x38")}>Regał 80x38cm</div>
-            <div className='item' onClick={()=>addObjectToCanvasHandler("regal_45x38")}>Regał 45x38cm</div>
-            <div className='item' onClick={()=>addObjectToCanvasHandler("regal_67x48")}>Regał 67x48cm</div>
-            <div className='item' onClick={()=>addObjectToCanvasHandler("regal_100x28")}>Regał 100x28cm</div>
-            <div className='item' onClick={()=>addObjectToCanvasHandler("regal_80x28")}>Regał 80x28cm</div>
+            <Suspense fallback={<h1>Ładowanie...</h1>}>
+                {catalogueRows.map((el, index)=>{
+                    return <div key={index} className='item' onClick={()=>addObjectToCanvasHandler(el)}>{el.name}</div>
+                })}
+            </Suspense>
         </div>
     )
 }
