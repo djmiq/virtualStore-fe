@@ -34,7 +34,6 @@ function App() {
   const appRender = useRef(0);
   const [ itemEdited, setItemEdited ] = useState(false);
   appRender.current++;
-  
 
   function TexturedPlane() {
     const texture = useTexture('./img/mapa1.jpg');    
@@ -137,7 +136,7 @@ function App() {
     window.onbeforeunload = null;
   }
 
-  console.log('Render', appRender.current);
+  // console.log('Render', appRender.current);
   return (
     <div className="App">
       <TopMenu sceneData={sceneData} setTransformControlsMode={setTransformControlsMode} transformControlsMode={transformControlsMode} activeItem={active} setObjectOnCanvas={setObjectOnCanvas} setSelected={setSelected} itemEdited={itemEdited} setItemEdited={setItemEdited} />
@@ -149,7 +148,7 @@ function App() {
         <Select multiple={true} onChange={setSelected} >
           {[...objectOnCanvas]}
         </Select> 
-        <Suspense>
+        <Suspense fallback="ladowanie..." >
           <TexturedPlane />
         </Suspense>
         <ambientLight args={[0xffffff]} intensity={1} />

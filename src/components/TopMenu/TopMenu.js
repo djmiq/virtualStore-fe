@@ -19,7 +19,7 @@ export const TopMenu = (props) => {
             if (el.type === 'Group') {
                 el.children.forEach((item)=>{
                     items.push({
-                        uniqueId: item.userData.objectId,
+                        uniqueId: item.uuid,
                         shapeId: item.userData.shapeId,
                         objectName: item.shape,
                         address: item.userData.address,
