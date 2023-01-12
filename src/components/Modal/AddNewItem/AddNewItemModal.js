@@ -3,9 +3,10 @@ import { Object } from '../../Objects/Object';
 import { API_URL } from '../../../env';
 import axios from 'axios';
 import { Suspense, useEffect, useState } from 'react';
+import { AddItemToCanvas } from '../../models/AddItemToCanvas';
 
 export const AddNewItemModal = (props) => {
-    const {orbitRef} = props;
+    const {controlsRef, setObjectOnCanvas} = props;
     const [catalogueRows, setCatalogueRows] = useState([]);
     const addObjectToCanvasHandler = (element) => {
         let body = {
@@ -17,8 +18,8 @@ export const AddNewItemModal = (props) => {
                     shapeId: element.shapeId,
                     objectName: element.name,
                     color: element.color,
-                    x: Number(orbitRef.current.target.x*100).toFixed(0),
-                    y: Number(orbitRef.current.target.z*100).toFixed(0),
+                    x: Number(controlsRef.current.target.x*100).toFixed(0),
+                    y: Number(controlsRef.current.target.z*100).toFixed(0),
                     w: element.width,
                     h: element.height,
                     rotation: 0
@@ -32,7 +33,18 @@ export const AddNewItemModal = (props) => {
         axios.post(API_URL+'/VirtualStore/newElement', JSON.stringify(body), {headers})
             .then((result) => {
                 result.data.items.forEach(item=>{
-                    props.setObjectOnCanvas((prevState)=>[...prevState, <Object key={item.uniqueId} shapeId={item.shapeId} uniqueId={item.uniqueId} shape={item.objectName} color={item.color} rotation={item.rotation} position={[item.x/100, item.h/100/2, item.y/100]} />])
+                    AddItemToCanvas({
+                        setObjectOnCanvas, 
+                        key: item.uniqueId, 
+                        rotation: item.rotation, 
+                        uniqueId: item.uniqueId,
+                        shapeId: item.shapeId,
+                        address: item.address,
+                        department: item.department,
+                        shape: item.objectName,
+                        color: item.color,
+                        position: [item.x/100, item.h/100/2, item.y/100]
+                      });
                 })
             }).catch((err) => {
                 console.log(err);

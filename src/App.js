@@ -1,7 +1,7 @@
 import './App.scss';
 import * as THREE from 'three';
 import { Canvas, useThree} from '@react-three/fiber';
-import { OrbitControls, Plane, useTexture, Select, TransformControls} from "@react-three/drei";
+import { Plane, useTexture, Select, TransformControls, MapControls} from "@react-three/drei";
 import { Suspense,  useEffect, useRef, useState } from 'react';
 import { RightMenu } from './components/RightMenu/RightMenu';
 import { RightMenuOpener } from './components/RightMenu/RightMenuOpener';
@@ -9,9 +9,10 @@ import { LeftMenuComponent } from './components/LeftMenu/LeftMenuComponent';
 import { LeftMenuOpener } from './components/LeftMenu/LeftMenuOpener';
 import { TopMenu } from './components/TopMenu/TopMenu';
 import { AddNewItemModal } from './components/Modal/AddNewItem/AddNewItemModal';
-import { Object } from './components/Objects/Object';
 import axios from 'axios';
 import { API_URL } from './env';
+import { AddItemToCanvas } from './components/models/AddItemToCanvas';
+import { DetailWindow } from './components/DetailWindow/DetailWindow';
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -24,15 +25,16 @@ function App() {
   const [addItemModalOpen, setAddItemModalOpen] = useState(false);
   const [transformControlsMode, setTransformControlsMode] = useState('translate');
   const [mapDataLoaded, setMapDataLoaded] = useState(false);
-  const showX = useRef();
-  const showY = useRef();
-  const showZ = useRef();
+  const [showX, setShowX] = useState(true);
+  const [showY, setShowY] = useState(true);
+  const [showZ, setShowZ] = useState(true);
   const active = selected[0];
   const canvasRef = useRef();
-  const orbitRef = useRef();
+  const controlsRef = useRef();
   const [sceneData, setSceneData] = useState();
   const appRender = useRef(0);
   const [ itemEdited, setItemEdited ] = useState(false);
+  const [view2D, setView2D] = useState(true)
   appRender.current++;
 
   function TexturedPlane() {
@@ -51,7 +53,7 @@ function App() {
         if(el.type === 'Group') {
           let groupItems = el.children
           groupItems.forEach((mesh) => {
-            mesh.material.wireframe = false;
+            mesh.children[0].material.wireframe = false;
           })
         }
       })
@@ -70,16 +72,18 @@ function App() {
       axios.post(API_URL+'/VirtualStore/map', JSON.stringify(body), {headers})
       .then(response=>{
         response.data.items.forEach((item)=>{
-          setObjectOnCanvas((prevState)=>[...prevState, <Object 
-            key={item.uniqueId} 
-            rotation={item.rotation * (Math.PI/180)} 
-            uniqueId={item.uniqueId} 
-            shapeId={item.shapeId} 
-            address={item.address} 
-            department={item.department} 
-            shape={item.objectName} 
-            color={item.color} 
-            position={[item.x/100, item.h/100/2, item.y/100]} />])          
+          AddItemToCanvas({
+            setObjectOnCanvas, 
+            key: item.uniqueId, 
+            rotation: item.rotation * (Math.PI/180), 
+            uniqueId: item.uniqueId,
+            shapeId: item.shapeId,
+            address: item.address,
+            department: item.department,
+            shape: item.objectName,
+            color: item.color,
+            position: [item.x/100, item.h/100/2, item.y/100]
+          });        
         })
       })
       setMapDataLoaded(true);
@@ -88,19 +92,19 @@ function App() {
 
   useEffect(() => {
     if (transformControlsMode === 'translate') {
-      showX.current = true;
-      showY.current = false;
-      showZ.current = true;
+      setShowX(true);
+      setShowY(false);
+      setShowZ(true);
     }
     if (transformControlsMode === 'rotate') {
-      showX.current = false;
-      showY.current = true;
-      showZ.current = false;
+      setShowX(false);
+      setShowY(true);
+      setShowZ(false);
     }
     if (transformControlsMode === 'scale') {
-      showX.current = true;
-      showY.current = false;
-      showZ.current = true;
+      setShowX(true);
+      setShowY(false);
+      setShowZ(true);
     }
   }, [transformControlsMode])
 
@@ -122,7 +126,7 @@ function App() {
     }
 
     if (selected.length > 0) {
-      selected[0].material.wireframe = true
+      // selected[0].material.wireframe = true
       setItemEdited(true);
     }
   }, [backgroundImage, selected])
@@ -136,28 +140,39 @@ function App() {
     window.onbeforeunload = null;
   }
 
+  const setSelectedHandle = (event) => {
+    if (event[0] && event[0].geometry.parameters) {
+      setSelected(event);
+    } else if (event[0] && event[0].parent.type === 'Mesh') {
+      setSelected([event[0].parent]);
+    } else {
+      setSelected([]);
+    }
+  }
+
   // console.log('Render', appRender.current);
   return (
     <div className="App">
-      <TopMenu sceneData={sceneData} setTransformControlsMode={setTransformControlsMode} transformControlsMode={transformControlsMode} activeItem={active} setObjectOnCanvas={setObjectOnCanvas} setSelected={setSelected} itemEdited={itemEdited} setItemEdited={setItemEdited} />
+      <TopMenu view2D={view2D} setView2D={setView2D} controlsRef={controlsRef} sceneData={sceneData} setTransformControlsMode={setTransformControlsMode} transformControlsMode={transformControlsMode} activeItem={active} setObjectOnCanvas={setObjectOnCanvas} objectOnCanvas={objectOnCanvas} setSelected={setSelected} itemEdited={itemEdited} setItemEdited={setItemEdited} />
       <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
       <LeftMenuComponent leftMenuOpened={leftMenuOpened} setLeftMenuOpened={setLeftMenuOpened} setAddItemModalOpen={setAddItemModalOpen} />
-      <Canvas ref={canvasRef} orthographic={false} camera={{position: [0, 100, 0], fov: 35}}>
-        <OrbitControls makeDefault ref={orbitRef} />
-        {active && <TransformControls showX={showX.current} showY={showY.current} showZ={showZ.current} object={active} mode={transformControlsMode} rotationSnap={(5 * Math.PI) / 180} translationSnap={0.01} />}
-        <Select multiple={true} onChange={setSelected} >
+      <Canvas ref={canvasRef} orthographic={true} camera={{position: [0, 100, 0], fov: 35, zoom: 50}}>
+        <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} />
+        {active && <TransformControls showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(5 * Math.PI) / 180} translationSnap={0.01} />}
+        <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} >
           {[...objectOnCanvas]}
         </Select> 
-        <Suspense fallback="ladowanie..." >
+        <Suspense>
           <TexturedPlane />
         </Suspense>
         <ambientLight args={[0xffffff]} intensity={1} />
-        <pointLight intensity={10} position={[0, 3, 1]} />
+        <pointLight intensity={4} position={[0, 10, 1]} />
         <Test />
       </Canvas>
       <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />
       <RightMenu rightMenuOpened={rightMenuOpened} setRightMenuOpened={setRightMenuOpened} backgroundImage={backgroundImage} setBackgroundImage={setBackgroundImage}/>
-      {addItemModalOpen && (<AddNewItemModal setObjectOnCanvas={setObjectOnCanvas} setAddItemModalOpen={setAddItemModalOpen} orbitRef={orbitRef} />)}
+      {addItemModalOpen && (<AddNewItemModal setObjectOnCanvas={setObjectOnCanvas} setAddItemModalOpen={setAddItemModalOpen} controlsRef={controlsRef} />)}
+      {/* {active && (<DetailWindow activeItem={active} setSelected={setSelected} />)} */}
     </div>
   );
 }
