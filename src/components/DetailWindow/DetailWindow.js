@@ -5,14 +5,18 @@ import { Suspense, useState } from 'react';
 import axios from 'axios';
 import { API_URL } from '../../env';
 import { Oval } from 'react-loader-spinner';
+import { useParams } from 'react-router-dom';
 
 export const DetailWindow = (props) => {
+
+    let {shopId} = useParams()
     
     const {activeItem, setSelected} = props;
     const [colorpickerActive, setColorpickerActive] = useState(false);
     const [color, setColor] = useState('#'+activeItem.color);
     const [comboboxOpened, setComboboxOpened] = useState(false);
     const [arrayOfElements, setArrayOfElements] = useState([]);
+    const [copyArrayOfElements, setCopyArrayOfElements] = useState([]);
     const [dataLoaded, setDataLoaded] = useState(false);
 
     let rotation;
@@ -40,14 +44,14 @@ export const DetailWindow = (props) => {
 
     const changeColorHandler = (event) => {
         activeItem.material.color = new THREE.Color("rgb("+event.rgb.r+", "+event.rgb.g+", "+event.rgb.b+")");
-        activeItem.material.emmisive = new THREE.Color("rgb("+event.rgb.r+", "+event.rgb.g+", "+event.rgb.b+")");
+        activeItem.material.emissive = new THREE.Color("rgb("+event.rgb.r+", "+event.rgb.g+", "+event.rgb.b+")");
         setColor(event.hex);
     }
 
     const showAddressesHandler = () => {
         setComboboxOpened(true);
         const body = {
-            shopId: 518
+            shopId: shopId
         }
         const headers = {
             'Content-Type': 'application/json'
@@ -56,6 +60,7 @@ export const DetailWindow = (props) => {
         .then((response)=>{
             setDataLoaded(true)
             setArrayOfElements(response.data.elementRows);
+            setCopyArrayOfElements(response.data.elementRows);
         })
     }
 
@@ -69,7 +74,7 @@ export const DetailWindow = (props) => {
         }
 
         const body = {
-            shopId: 518,
+            shopId: shopId,
             items: [
                 {
                     uniqueId: activeItem.uuid,
@@ -81,7 +86,9 @@ export const DetailWindow = (props) => {
                     y: Math.round(Number(activeItem.position.z*100)),
                     w: activeItem.geometry.parameters.width*100,
                     h: activeItem.geometry.parameters.height*100,
-                    rotation: Number(rotation)
+                    rX: activeItem.rotation.x,
+                    rY: activeItem.rotation.y,
+                    rZ: activeItem.rotation.z
                 }
             ]
         }
@@ -90,12 +97,27 @@ export const DetailWindow = (props) => {
         }
         axios.post(API_URL+'/VirtualStore/postElements', JSON.stringify(body), {headers})
             .then((response)=>{
+                // TO DO (IF CHILDREN TEXT THEN CHANGE TEXT!!!)
                 let responseItems = response.data.items[0];
-                activeItem.children[0].text = responseItems.address;
+                activeItem.children[1].text = responseItems.address;
                 activeItem.address = responseItems.address;
                 setComboboxOpened(false);
                 setSelected([]);
             })
+    }
+
+    const filterElements = (event) => {
+        let copyMainArray = [...copyArrayOfElements];
+        console.log(event.target.value.length)
+        if (event.target.value.length > 0) {
+            let filteredArray = copyMainArray.filter((item)=>{
+                return item.address.toLowerCase().includes(event.target.value.toLowerCase());
+            });
+            setArrayOfElements(filteredArray);
+        } else {
+            setArrayOfElements(copyMainArray);
+        }
+        
     }
 
     return (
@@ -115,7 +137,7 @@ export const DetailWindow = (props) => {
                     <button onClick={()=>{showAddressesHandler()}}>{activeItem.address}</button>
                     {comboboxOpened && (
                         <div className='combo-box-container'>
-                            <input type="text" placeholder='Szukaj...' />
+                            <input type="text" placeholder='Szukaj...' onChange={(event)=>filterElements(event)}/>
                             <div className='list-elements'>
                                 {dataLoaded
                                 ?
@@ -178,6 +200,6 @@ export const DetailWindow = (props) => {
                 </div>
             </div>
         </div>
-        ) : console.log('asd')
+        ) : ''
     )
 }

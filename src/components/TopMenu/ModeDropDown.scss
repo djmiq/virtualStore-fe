@@ -1,0 +1,33 @@
+.mode-dropdown-container {
+  button {
+    cursor: pointer;
+    background-color: transparent;
+    display: flex;
+    align-items: center;
+    color: white
+  }
+
+  svg {
+    margin-left: 5px;
+  }
+
+  .dropdown-content {
+    position: fixed;
+    background-color: #323232;
+    width: fit-content;
+    padding: 0px 8px;
+    margin-top: 4px;
+
+    .menu-item {
+      padding: 8px 0px;
+      width: fit-content;
+      min-width: 100%;
+      white-space: nowrap;
+      border-bottom: 1px dotted grey;
+    }
+
+    .menu-item:hover {
+      font-weight: bold;
+    }
+  }
+}

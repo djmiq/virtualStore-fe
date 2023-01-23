@@ -1,7 +1,7 @@
 import './App.scss';
 import * as THREE from 'three';
 import { Canvas, useThree} from '@react-three/fiber';
-import { Plane, useTexture, Select, TransformControls, MapControls} from "@react-three/drei";
+import { Plane, useTexture, Select, TransformControls, MapControls, Stats, GizmoViewport} from "@react-three/drei";
 import { Suspense,  useEffect, useRef, useState } from 'react';
 import { RightMenu } from './components/RightMenu/RightMenu';
 import { RightMenuOpener } from './components/RightMenu/RightMenuOpener';
@@ -10,9 +10,12 @@ import { LeftMenuOpener } from './components/LeftMenu/LeftMenuOpener';
 import { TopMenu } from './components/TopMenu/TopMenu';
 import { AddNewItemModal } from './components/Modal/AddNewItem/AddNewItemModal';
 import axios from 'axios';
-import { API_URL } from './env';
+import { API_URL, DEV_MODE } from './env';
 import { AddItemToCanvas } from './components/models/AddItemToCanvas';
 import { DetailWindow } from './components/DetailWindow/DetailWindow';
+import { Physics, useBox, usePlane, Debug } from '@react-three/cannon';
+import { FilterModal } from './components/Modal/FilterModal/FilterModal';
+import { useParams } from 'react-router-dom';
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -24,18 +27,25 @@ function App() {
   const [objectOnCanvas, setObjectOnCanvas] = useState([]);
   const [addItemModalOpen, setAddItemModalOpen] = useState(false);
   const [transformControlsMode, setTransformControlsMode] = useState('translate');
+  const [rotate15degMode, setRotate15degMode] = useState(true);
+  const [snapRotateNumber, setSnapRotateNumber] = useState();
   const [mapDataLoaded, setMapDataLoaded] = useState(false);
   const [showX, setShowX] = useState(true);
   const [showY, setShowY] = useState(true);
   const [showZ, setShowZ] = useState(true);
   const active = selected[0];
+  const activeArray = selected
   const canvasRef = useRef();
   const controlsRef = useRef();
   const [sceneData, setSceneData] = useState();
   const appRender = useRef(0);
   const [ itemEdited, setItemEdited ] = useState(false);
-  const [view2D, setView2D] = useState(true)
+  const [view2D, setView2D] = useState(true);
+  const [filterModal, setFilterModal] = useState(null);
+  const [dataType, setDataType] = useState();
   appRender.current++;
+
+  let { shopId } = useParams();
 
   function TexturedPlane() {
     const texture = useTexture('./img/mapa1.jpg');    
@@ -46,6 +56,21 @@ function App() {
     )
   }
 
+  function Plane234() {
+    const [ref] = usePlane(()=>({
+      mass:10,
+      position: [0, 0, 0],
+      rotation: [-Math.PI/2, 0, 0],
+      type: 'Static'
+    }))
+    return (
+      <mesh scale={200} rotation={[-Math.PI/2, 0, 0]} receiveShadow ref={ref}>
+        <planeBufferGeometry />
+        <meshStandardMaterial color="red" side={THREE.DoubleSide} />
+      </mesh>
+    )
+  }
+
   const Test = ()=>{
     const state = useThree();
     if (selected.length === 0 && state.scene.children) {
@@ -53,7 +78,7 @@ function App() {
         if(el.type === 'Group') {
           let groupItems = el.children
           groupItems.forEach((mesh) => {
-            mesh.children[0].material.wireframe = false;
+            mesh.material.wireframe = false
           })
         }
       })
@@ -63,7 +88,7 @@ function App() {
 
   useEffect(()=>{
     let body = {
-      shopId: 518
+      shopId: shopId
     }
     let headers = {
       'Content-Type': 'application/json'
@@ -75,7 +100,9 @@ function App() {
           AddItemToCanvas({
             setObjectOnCanvas, 
             key: item.uniqueId, 
-            rotation: item.rotation * (Math.PI/180), 
+            rX: item.rX,
+            rY: item.rY,
+            rZ: item.rZ,
             uniqueId: item.uniqueId,
             shapeId: item.shapeId,
             address: item.address,
@@ -126,7 +153,8 @@ function App() {
     }
 
     if (selected.length > 0) {
-      // selected[0].material.wireframe = true
+      selected.forEach(item=>item.material.wireframe = true);
+      selected[0].material.wireframe = true
       setItemEdited(true);
     }
   }, [backgroundImage, selected])
@@ -142,7 +170,8 @@ function App() {
 
   const setSelectedHandle = (event) => {
     if (event[0] && event[0].geometry.parameters) {
-      setSelected(event);
+      setSelected(prevState => [...prevState, ...event]);
+      console.log(controlsRef.current.object);
     } else if (event[0] && event[0].parent.type === 'Mesh') {
       setSelected([event[0].parent]);
     } else {
@@ -150,29 +179,97 @@ function App() {
     }
   }
 
+  if (active && transformControlsMode === 'rotate' && rotate15degMode) {
+    const roundedX = Math.round(THREE.MathUtils.radToDeg(active.rotation._x))
+    const roundedY = Math.round(THREE.MathUtils.radToDeg(active.rotation._y))
+    const roundedZ = Math.round(THREE.MathUtils.radToDeg(active.rotation._z))
+
+    active.rotation._x = THREE.MathUtils.degToRad(roundedX)
+    active.rotation._y = THREE.MathUtils.degToRad(roundedY)
+    active.rotation._z = THREE.MathUtils.degToRad(roundedZ)
+  }
+
+  useEffect(()=>{
+    if (rotate15degMode) {
+      setSnapRotateNumber(15);
+    } else {
+      setSnapRotateNumber(1);
+    }
+  },[rotate15degMode])
+
+  useEffect(()=>{
+    if(dataType) {
+        const body = {
+            "shopId": shopId,
+            "dataType": dataType
+          };
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        axios.post(API_URL+'/VirtualStore/getData', JSON.stringify(body), {headers})
+            .then((response)=>{
+                const responseData = response.data.items;
+                const currentScene = sceneData.children[0].children;
+                responseData.forEach((item)=>{
+                    currentScene.forEach((item2)=>{
+                        if (item2.children[0].uuid === item.uniqueId) {
+                            item2.children[0].material.color = new THREE.Color(item.dataColor);
+                            item2.children[0].material.emissive = new THREE.Color(item.dataColor);
+                            item2.children[0].children[1].text = item2.children[0].address + '\n' + item.dataValue + ' ('+ item.dataPercent+'%)';
+                        }
+                    })
+                })
+            })
+    }
+  }, [dataType])
+
   // console.log('Render', appRender.current);
   return (
-    <div className="App">
-      <TopMenu view2D={view2D} setView2D={setView2D} controlsRef={controlsRef} sceneData={sceneData} setTransformControlsMode={setTransformControlsMode} transformControlsMode={transformControlsMode} activeItem={active} setObjectOnCanvas={setObjectOnCanvas} objectOnCanvas={objectOnCanvas} setSelected={setSelected} itemEdited={itemEdited} setItemEdited={setItemEdited} />
+    <div className="App" >
+      <TopMenu 
+        view2D={view2D} 
+        setView2D={setView2D} 
+        controlsRef={controlsRef} 
+        sceneData={sceneData} 
+        setTransformControlsMode={setTransformControlsMode} 
+        transformControlsMode={transformControlsMode} 
+        activeItem={active} 
+        setObjectOnCanvas={setObjectOnCanvas} 
+        objectOnCanvas={objectOnCanvas} 
+        setSelected={setSelected} 
+        itemEdited={itemEdited} 
+        setItemEdited={setItemEdited} 
+        rotate15degMode={rotate15degMode}
+        setRotate15degMode={setRotate15degMode} 
+        activeArray={activeArray}
+        setLeftMenuOpened={setLeftMenuOpened}
+        setAddItemModalOpen={setAddItemModalOpen} />
+
       <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
-      <LeftMenuComponent leftMenuOpened={leftMenuOpened} setLeftMenuOpened={setLeftMenuOpened} setAddItemModalOpen={setAddItemModalOpen} />
-      <Canvas ref={canvasRef} orthographic={true} camera={{position: [0, 100, 0], fov: 35, zoom: 50}}>
-        <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} />
-        {active && <TransformControls showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(5 * Math.PI) / 180} translationSnap={0.01} />}
-        <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} >
-          {[...objectOnCanvas]}
-        </Select> 
-        <Suspense>
+      <LeftMenuComponent leftMenuOpened={leftMenuOpened} setLeftMenuOpened={setLeftMenuOpened} setAddItemModalOpen={setAddItemModalOpen} sceneData={sceneData} setFilterModal={setFilterModal} setDataType={setDataType} />
+      <Canvas ref={canvasRef} orthographic={true} camera={{position: [0, 100, 0], fov: 35, zoom: 50}} >
+        
+          <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} />
+            
+            {active && <TransformControls space='local' showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(snapRotateNumber * Math.PI) / 180} translationSnap={0.01} />}
+                <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} >
+                    {[...objectOnCanvas]}
+                </Select> 
+                {/* <Plane234 /> */}
           <TexturedPlane />
-        </Suspense>
-        <ambientLight args={[0xffffff]} intensity={1} />
-        <pointLight intensity={4} position={[0, 10, 1]} />
-        <Test />
+          <ambientLight args={[0xffffff]} intensity={1} />
+          <pointLight intensity={4} position={[0, 10, 1]} />
+          <Test />
+        
+        {/* <GizmoViewport /> */}
+        {/* {DEV_MODE?<Stats />:''} */}
+        
       </Canvas>
       <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />
       <RightMenu rightMenuOpened={rightMenuOpened} setRightMenuOpened={setRightMenuOpened} backgroundImage={backgroundImage} setBackgroundImage={setBackgroundImage}/>
       {addItemModalOpen && (<AddNewItemModal setObjectOnCanvas={setObjectOnCanvas} setAddItemModalOpen={setAddItemModalOpen} controlsRef={controlsRef} />)}
-      {/* {active && (<DetailWindow activeItem={active} setSelected={setSelected} />)} */}
+      {active && (<DetailWindow activeItem={active} setSelected={setSelected} />)}
+      {filterModal&&(<FilterModal filterModal={filterModal} setFilterModal={setFilterModal} />)}
     </div>
   );
 }

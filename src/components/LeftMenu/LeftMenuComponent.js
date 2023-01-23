@@ -1,20 +1,39 @@
 import './LeftMenuComponent.scss';
 import { RiCloseCircleLine } from 'react-icons/ri';
-import { GrChapterAdd } from 'react-icons/gr';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { API_URL } from '../../env';
+import { LeftMenuItem } from './LeftMenuItem';
 
 export const LeftMenuComponent = (props) => {
-    const {leftMenuOpened, setLeftMenuOpened, setAddItemModalOpen} = props;
+    const {leftMenuOpened, setLeftMenuOpened, setFilterModal, setDataType} = props;
+    const [menuStructure, setMenuStructure] = useState();
+    const [getData, setGetData] = useState(false)
 
-    const addItemMenuHandler = () => {
-        setAddItemModalOpen(true);
-        setLeftMenuOpened(false);
+    const headers = {
+        'Content-Type': 'application/json'
     }
+
+    useEffect(()=>{
+        if (!getData) {
+            axios.post(API_URL+'/VirtualStore/getMenuItems', null, {headers})
+                .then((response)=>{
+                    setMenuStructure(response.data);
+                    setGetData(true)
+                })
+        }
+    },[])
+
     return (            
         <div className={`left-menu-container ${leftMenuOpened?'left-showMenu':'left-hideMenu'}`}>
             <div className="modal-content">
                 <div className='top-menu-content'><RiCloseCircleLine onClick={()=>{setLeftMenuOpened(false)}} /></div>
                 <div className='left-menu-main-content'>
-                    <div className='menu-item' onClick={()=>addItemMenuHandler()}><GrChapterAdd />DODAJ ELEMENT</div>
+                    {menuStructure && (
+                        menuStructure.map((item, key)=>{
+                            return <LeftMenuItem key={key} name={item.name} color={item.color} children={item.suboptions} level={0} setLeftMenuOpened={setLeftMenuOpened} setFilterModal={setFilterModal} setDataType={setDataType} />
+                        })
+                    )}
                 </div>
                 <div>{/*bottom*/}</div>
             </div>

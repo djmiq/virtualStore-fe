@@ -1,9 +1,11 @@
 import { useRef } from "react";
 import * as THREE from "three";
 import { Text, Edges } from "@react-three/drei";
+import { useBox } from "@react-three/cannon";
 
 export const Object = (props) => {
-    const boxRef = useRef();
+    // const boxRef = useRef();
+    // const [ref, api] = useBox(() => ({ mass: 1 }))
 
     const allObjects = {
         regal_133x78: new THREE.BoxGeometry(1.33, 1.8, 0.78),
@@ -30,26 +32,24 @@ export const Object = (props) => {
 
     return (
         <>
-            <group>
-                <mesh {...props} ref={boxRef} uuid={props.uniqueId} userData={{objectId: props.uniqueId, shapeId: props.shapeId, address: props.address, department: props.department, color: props.color}} rotation={[0, props.rotation, 0]} >
-                    <primitive object={allObjects[props.shape]} attach={"geometry"} />
-                    <meshPhongMaterial wireframeLinecap='square' emissive={'#'+props.color} shininess={10} color={'#'+props.color} />
-                    <Edges />
-                    <Text 
-                        color="black" 
-                        textAlign="center" 
-                        anchorX="center" 
-                        anchorY="middle"
-                        position={[0, (allObjects[props.shape].parameters.height/2)+0.01, 0]} 
-                        maxWidth={(allObjects[props.shape].parameters.width) - 0.10}
-                        rotation={[-Math.PI/2, 0, 0]}
-                        fontSize={0.07} 
-                        color={setContrastTextColor(colorRGB)}
-                        >
-                        {props.address}
-                    </Text>
-                </mesh>
-            </group>
+            <mesh {...props} uuid={props.uniqueId} userData={{objectId: props.uniqueId, shapeId: props.shapeId, address: props.address, department: props.department, color: props.color}} rotation={[props.rX, props.rY, props.rZ]} >
+                <primitive object={allObjects[props.shape]} attach={"geometry"} />
+                <meshPhongMaterial wireframeLinecap='square' emissive={'#'+props.color} shininess={10} color={'#'+props.color} />
+                <Edges />
+                <Text
+                    color="black" 
+                    textAlign="center" 
+                    anchorX="center" 
+                    anchorY="middle"
+                    position={[0, (allObjects[props.shape].parameters.height/2)+0.01, 0]} 
+                    maxWidth={(allObjects[props.shape].parameters.width) - 0.10}
+                    rotation={[-Math.PI/2, 0, 0]}
+                    fontSize={0.1} 
+                    color={setContrastTextColor(colorRGB)}
+                    >
+                    {props.address}
+                </Text>
+            </mesh>
         </>
     )
 }

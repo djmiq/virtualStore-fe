@@ -4,13 +4,15 @@ import { API_URL } from '../../../env';
 import axios from 'axios';
 import { Suspense, useEffect, useState } from 'react';
 import { AddItemToCanvas } from '../../models/AddItemToCanvas';
+import { useParams } from 'react-router-dom';
 
 export const AddNewItemModal = (props) => {
     const {controlsRef, setObjectOnCanvas} = props;
     const [catalogueRows, setCatalogueRows] = useState([]);
+    const {shopId} = useParams();
     const addObjectToCanvasHandler = (element) => {
         let body = {
-            shopId: '518',
+            shopId: shopId,
             items: 
             [
                 {
@@ -22,7 +24,9 @@ export const AddNewItemModal = (props) => {
                     y: Number(controlsRef.current.target.z*100).toFixed(0),
                     w: element.width,
                     h: element.height,
-                    rotation: 0
+                    rX: 0,
+                    rY: 0,
+                    rZ: 0,
                 }
             ]
         };
@@ -32,11 +36,14 @@ export const AddNewItemModal = (props) => {
         };
         axios.post(API_URL+'/VirtualStore/newElement', JSON.stringify(body), {headers})
             .then((result) => {
+                console.log(result)
                 result.data.items.forEach(item=>{
                     AddItemToCanvas({
                         setObjectOnCanvas, 
                         key: item.uniqueId, 
-                        rotation: item.rotation, 
+                        rX: item.rX,
+                        rY: item.rY,
+                        rZ: item.rZ,
                         uniqueId: item.uniqueId,
                         shapeId: item.shapeId,
                         address: item.address,
