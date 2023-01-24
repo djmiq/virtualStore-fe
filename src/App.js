@@ -1,8 +1,8 @@
 import './App.scss';
 import * as THREE from 'three';
 import { Canvas, useThree} from '@react-three/fiber';
-import { Plane, useTexture, Select, TransformControls, MapControls, Stats, GizmoViewport} from "@react-three/drei";
-import { Suspense,  useEffect, useRef, useState } from 'react';
+import { Plane, Select, TransformControls, MapControls} from "@react-three/drei";
+import { useEffect, useRef, useState } from 'react';
 import { RightMenu } from './components/RightMenu/RightMenu';
 import { RightMenuOpener } from './components/RightMenu/RightMenuOpener';
 import { LeftMenuComponent } from './components/LeftMenu/LeftMenuComponent';
@@ -13,7 +13,6 @@ import axios from 'axios';
 import { API_URL, DEV_MODE } from './env';
 import { AddItemToCanvas } from './components/models/AddItemToCanvas';
 import { DetailWindow } from './components/DetailWindow/DetailWindow';
-import { Physics, useBox, usePlane, Debug } from '@react-three/cannon';
 import { FilterModal } from './components/Modal/FilterModal/FilterModal';
 import { useParams } from 'react-router-dom';
 
@@ -45,29 +44,20 @@ function App() {
   const [dataType, setDataType] = useState();
   appRender.current++;
 
-  let { shopId } = useParams();
+  const { shopId } = useParams();
+  const { uids } = useParams();
+  const arrayUids = uids.split(',');
+  const { editMode } = useParams();
+  const { selectedId } = useParams();
+
 
   function TexturedPlane() {
-    const texture = useTexture('./img/mapa1.jpg');    
-    const material = new THREE.MeshBasicMaterial( { color: 'white', map: texture} );
+    // const texture = useTexture('/img/mapa1.jpg');    
+    // const material = new THREE.MeshBasicMaterial( { color: 'white', map: texture} );
+    const material = new THREE.MeshBasicMaterial( { color: 'white'} );
     material.side = THREE.DoubleSide;  
     return (
       <Plane args={[(backgroundWidth/100)*1.03, (backgroundHeight/100)*1.03]} rotation={[-Math.PI/2, 0, 0]} material={material} />
-    )
-  }
-
-  function Plane234() {
-    const [ref] = usePlane(()=>({
-      mass:10,
-      position: [0, 0, 0],
-      rotation: [-Math.PI/2, 0, 0],
-      type: 'Static'
-    }))
-    return (
-      <mesh scale={200} rotation={[-Math.PI/2, 0, 0]} receiveShadow ref={ref}>
-        <planeBufferGeometry />
-        <meshStandardMaterial color="red" side={THREE.DoubleSide} />
-      </mesh>
     )
   }
 
@@ -87,16 +77,69 @@ function App() {
   };
 
   useEffect(()=>{
-    let body = {
-      shopId: shopId
+    let body;
+    if (uids != 0) {
+      body = {
+        shopId: shopId,
+        uids: arrayUids
+      }
+    } else {
+      body = {
+        shopId: shopId
+      }
     }
+
     let headers = {
       'Content-Type': 'application/json'
     }
     if (!mapDataLoaded) {
+      let minX;
+      let maxX;
+      let minY;
+      let maxY;
+      let color;
+
       axios.post(API_URL+'/VirtualStore/map', JSON.stringify(body), {headers})
       .then(response=>{
         response.data.items.forEach((item)=>{
+          // MIN X
+          if (minX) {
+            if (minX>item.x) {
+              minX = item.x
+            }
+          } else {
+            minX = item.x
+          }
+          // MAX X
+          if (maxX) {
+            if (maxX<item.x) {
+              maxX = item.x
+            }
+          } else {
+            maxX = item.x
+          }
+          // MIN Y
+          if (minY) {
+            if (minY>item.y) {
+              minY = item.y
+            }
+          } else {
+            minY = item.y
+          }
+          // MAX Y
+          if (maxY) {
+            if (maxY<item.y) {
+              maxY = item.y
+            }
+          } else {
+            maxY = item.y
+          }
+          if (Number(selectedId) === item.uniqueId) {
+            color = '000000';
+          } else {
+            color = item.color
+          }
+
           AddItemToCanvas({
             setObjectOnCanvas, 
             key: item.uniqueId, 
@@ -108,11 +151,33 @@ function App() {
             address: item.address,
             department: item.department,
             shape: item.objectName,
-            color: item.color,
+            color: color,
             position: [item.x/100, item.h/100/2, item.y/100]
           });        
         })
-      })
+        
+
+        if(controlsRef.current.object) {
+          let camera = controlsRef.current.object;
+          if(camera.position) {
+            const point = new THREE.Vector3(((minX+maxX)/2)/100, 100, ((minY+maxY)/2)/100);
+            const point2 = new THREE.Vector3(((minX+maxX)/2)/100, 0, ((minY+maxY)/2)/100);
+            camera.position.copy(point);
+            camera.lookAt(point.x, 0, -point.y);
+            camera.updateProjectionMatrix();
+            camera.updateMatrix();
+            let zoom;
+            zoom = Math.min(
+              camera.left*2 / (maxX - minY),
+              camera.top*2 / (maxY - minY)
+            );
+            camera.zoom = (zoom*90)*-1;
+            controlsRef.current.target.copy(point2);
+            controlsRef.current.update();
+            
+          }
+        }
+      });
       setMapDataLoaded(true);
     }
   },[mapDataLoaded])
@@ -169,13 +234,14 @@ function App() {
   }
 
   const setSelectedHandle = (event) => {
-    if (event[0] && event[0].geometry.parameters) {
-      setSelected(prevState => [...prevState, ...event]);
-      console.log(controlsRef.current.object);
-    } else if (event[0] && event[0].parent.type === 'Mesh') {
-      setSelected([event[0].parent]);
-    } else {
-      setSelected([]);
+    if (editMode === '1') {
+      if (event[0] && event[0].geometry.parameters) {
+        setSelected(prevState => [...prevState, ...event]);
+      } else if (event[0] && event[0].parent.type === 'Mesh') {
+        setSelected([event[0].parent]);
+      } else {
+        setSelected([]);
+      }
     }
   }
 
@@ -226,36 +292,39 @@ function App() {
   // console.log('Render', appRender.current);
   return (
     <div className="App" >
-      <TopMenu 
-        view2D={view2D} 
-        setView2D={setView2D} 
-        controlsRef={controlsRef} 
-        sceneData={sceneData} 
-        setTransformControlsMode={setTransformControlsMode} 
-        transformControlsMode={transformControlsMode} 
-        activeItem={active} 
-        setObjectOnCanvas={setObjectOnCanvas} 
-        objectOnCanvas={objectOnCanvas} 
-        setSelected={setSelected} 
-        itemEdited={itemEdited} 
-        setItemEdited={setItemEdited} 
-        rotate15degMode={rotate15degMode}
-        setRotate15degMode={setRotate15degMode} 
-        activeArray={activeArray}
-        setLeftMenuOpened={setLeftMenuOpened}
-        setAddItemModalOpen={setAddItemModalOpen} />
+      {editMode === '1' && (
+        <>
+          <TopMenu 
+          view2D={view2D} 
+          setView2D={setView2D} 
+          controlsRef={controlsRef} 
+          sceneData={sceneData} 
+          setTransformControlsMode={setTransformControlsMode} 
+          transformControlsMode={transformControlsMode} 
+          activeItem={active} 
+          setObjectOnCanvas={setObjectOnCanvas} 
+          objectOnCanvas={objectOnCanvas} 
+          setSelected={setSelected} 
+          itemEdited={itemEdited} 
+          setItemEdited={setItemEdited} 
+          rotate15degMode={rotate15degMode}
+          setRotate15degMode={setRotate15degMode} 
+          activeArray={activeArray}
+          setLeftMenuOpened={setLeftMenuOpened}
+          setAddItemModalOpen={setAddItemModalOpen} />
 
-      <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
-      <LeftMenuComponent leftMenuOpened={leftMenuOpened} setLeftMenuOpened={setLeftMenuOpened} setAddItemModalOpen={setAddItemModalOpen} sceneData={sceneData} setFilterModal={setFilterModal} setDataType={setDataType} />
+          <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
+          <LeftMenuComponent leftMenuOpened={leftMenuOpened} setLeftMenuOpened={setLeftMenuOpened} setAddItemModalOpen={setAddItemModalOpen} sceneData={sceneData} setFilterModal={setFilterModal} setDataType={setDataType} />
+        </>
+      )}
+      
       <Canvas ref={canvasRef} orthographic={true} camera={{position: [0, 100, 0], fov: 35, zoom: 50}} >
-        
           <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} />
-            
-            {active && <TransformControls space='local' showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(snapRotateNumber * Math.PI) / 180} translationSnap={0.01} />}
-                <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} >
-                    {[...objectOnCanvas]}
-                </Select> 
-                {/* <Plane234 /> */}
+            {active && editMode === '1' && <TransformControls space='local' showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(snapRotateNumber * Math.PI) / 180} translationSnap={0.01} />}
+              <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} >
+                  {[...objectOnCanvas]}
+              </Select> 
+              {/* <Plane234 /> */}
           <TexturedPlane />
           <ambientLight args={[0xffffff]} intensity={1} />
           <pointLight intensity={4} position={[0, 10, 1]} />
@@ -265,11 +334,16 @@ function App() {
         {/* {DEV_MODE?<Stats />:''} */}
         
       </Canvas>
-      <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />
-      <RightMenu rightMenuOpened={rightMenuOpened} setRightMenuOpened={setRightMenuOpened} backgroundImage={backgroundImage} setBackgroundImage={setBackgroundImage}/>
-      {addItemModalOpen && (<AddNewItemModal setObjectOnCanvas={setObjectOnCanvas} setAddItemModalOpen={setAddItemModalOpen} controlsRef={controlsRef} />)}
-      {active && (<DetailWindow activeItem={active} setSelected={setSelected} />)}
-      {filterModal&&(<FilterModal filterModal={filterModal} setFilterModal={setFilterModal} />)}
+      {editMode === '1' && (
+        <>
+          <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />
+          <RightMenu rightMenuOpened={rightMenuOpened} setRightMenuOpened={setRightMenuOpened} backgroundImage={backgroundImage} setBackgroundImage={setBackgroundImage}/>
+          {addItemModalOpen && (<AddNewItemModal setObjectOnCanvas={setObjectOnCanvas} setAddItemModalOpen={setAddItemModalOpen} controlsRef={controlsRef} />)}
+          {active && (<DetailWindow activeItem={active} setSelected={setSelected} />)}
+          {filterModal&&(<FilterModal filterModal={filterModal} setFilterModal={setFilterModal} />)}
+        </>
+      )}
+      
     </div>
   );
 }

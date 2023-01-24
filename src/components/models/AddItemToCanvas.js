@@ -16,7 +16,6 @@ export const AddItemToCanvas = (props, sceneData) => {
     ]);
     
     if (props.setActive) {
-        console.log(sceneData);
-        console.log('set active on', props.uniqueId);
+        // console.log('set active on', props.uniqueId);
     }
 }

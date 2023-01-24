@@ -36,7 +36,6 @@ export const AddNewItemModal = (props) => {
         };
         axios.post(API_URL+'/VirtualStore/newElement', JSON.stringify(body), {headers})
             .then((result) => {
-                console.log(result)
                 result.data.items.forEach(item=>{
                     AddItemToCanvas({
                         setObjectOnCanvas, 

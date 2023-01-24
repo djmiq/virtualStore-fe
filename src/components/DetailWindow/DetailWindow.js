@@ -108,7 +108,6 @@ export const DetailWindow = (props) => {
 
     const filterElements = (event) => {
         let copyMainArray = [...copyArrayOfElements];
-        console.log(event.target.value.length)
         if (event.target.value.length > 0) {
             let filteredArray = copyMainArray.filter((item)=>{
                 return item.address.toLowerCase().includes(event.target.value.toLowerCase());

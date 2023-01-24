@@ -33,7 +33,6 @@ export const Aligment = (arrayElements, direction) => {
   if (direction === 'top') {
     let minZ;
     arrayElements.forEach((item)=>{
-      console.log(item.position.z)
       if(!minZ) {minZ = item.position.z} else {
         if(item.position.z < minZ) {
           minZ = item.position.z
@@ -49,7 +48,6 @@ export const Aligment = (arrayElements, direction) => {
   if (direction === 'bottom') {
     let minZ;
     arrayElements.forEach((item)=>{
-      console.log(item.position.z)
       if(!minZ) {minZ = item.position.z} else {
         if(item.position.z > minZ) {
           minZ = item.position.z

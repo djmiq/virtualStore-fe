@@ -30,7 +30,6 @@ export const FilterModal = (props) => {
 
   const TrackbarTemplate = (item, key) => {
     const [trackbarValue, setTrackbarValue] = useState(0);
-    console.log(item.values)
 
     const setActiveItemHandler = (filterName, id) => {
       let copyFilterModal = filterModal;
@@ -41,10 +40,6 @@ export const FilterModal = (props) => {
 
         
       })
-      console.log(copyFilterModal);
-      // set
-      // console.log(id);
-      // setActiveItemId(id);
     }
 
     return (
@@ -66,7 +61,6 @@ export const FilterModal = (props) => {
   }
 
   const ComboTemplate = (item, key) => {
-    console.log(item);
     return (
       <div style={{textAlign:'center', fontWeight: 'bold', margin: '15px 0px'}}>{item.name}</div>
     )
