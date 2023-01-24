@@ -15,6 +15,7 @@ import { AddItemToCanvas } from './components/models/AddItemToCanvas';
 import { DetailWindow } from './components/DetailWindow/DetailWindow';
 import { FilterModal } from './components/Modal/FilterModal/FilterModal';
 import { useParams } from 'react-router-dom';
+import { GetAllItems } from './components/models/GetAllItems';
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -155,8 +156,8 @@ function App() {
             position: [item.x/100, item.h/100/2, item.y/100]
           });        
         })
-        
-
+      })
+      .then(()=>{
         if(controlsRef.current.object) {
           let camera = controlsRef.current.object;
           if(camera.position) {
@@ -174,11 +175,11 @@ function App() {
             camera.zoom = (zoom*90)*-1;
             controlsRef.current.target.copy(point2);
             controlsRef.current.update();
-            
           }
         }
-      });
-      setMapDataLoaded(true);
+        setMapDataLoaded(true);
+      })
+      
     }
   },[mapDataLoaded])
 

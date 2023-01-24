@@ -22,7 +22,6 @@ export const TopMenu = (props) => {
         }
         let items = [];
         const scene = sceneData
-
         scene.children.forEach(child=>{
             if (child.type === "Group" && child.children.length > 0) {
                 child.children.forEach((item)=>{
