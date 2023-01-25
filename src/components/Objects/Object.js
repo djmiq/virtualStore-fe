@@ -1,11 +1,8 @@
-import { useRef } from "react";
+import React from "react";
 import * as THREE from "three";
 import { Text, Edges } from "@react-three/drei";
-import { useBox } from "@react-three/cannon";
 
 export const Object = (props) => {
-    // const boxRef = useRef();
-    // const [ref, api] = useBox(() => ({ mass: 1 }))
 
     const allObjects = {
         regal_133x78: new THREE.BoxGeometry(1.33, 1.8, 0.78),
@@ -20,7 +17,7 @@ export const Object = (props) => {
 
     function componentToHex(c) {
         var hex = c.toString(16);
-        return hex.length == 1 ? "0" + hex : hex;
+        return hex.length === 1 ? "0" + hex : hex;
     }
 
     const colorRGB = componentToHex(props.color);
@@ -36,8 +33,7 @@ export const Object = (props) => {
                 <primitive object={allObjects[props.shape]} attach={"geometry"} />
                 <meshPhongMaterial wireframeLinecap='square' emissive={'#'+props.color} shininess={10} color={'#'+props.color} />
                 <Edges />
-                <Text
-                    color="black" 
+                <Text 
                     textAlign="center" 
                     anchorX="center" 
                     anchorY="middle"

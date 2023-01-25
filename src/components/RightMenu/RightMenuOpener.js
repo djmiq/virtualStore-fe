@@ -1,3 +1,4 @@
+import React from 'react';
 import {AiOutlineLeftCircle} from 'react-icons/ai';
 
 export const RightMenuOpener = (props) => {

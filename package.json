@@ -19,7 +19,7 @@
     "react-loader-spinner": "^5.3.4",
     "react-range-slider-input": "^3.0.7",
     "react-router-dom": "^6.7.0",
-    "react-scripts": "5.0.1",
+    "react-scripts": "^5.0.1",
     "sass": "^1.57.1",
     "three": "^0.147.0",
     "uuid": "^9.0.0",

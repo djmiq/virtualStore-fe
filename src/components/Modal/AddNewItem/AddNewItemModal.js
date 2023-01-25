@@ -1,5 +1,5 @@
+import React from 'react';
 import './AddNewItemModal.scss';
-import { Object } from '../../Objects/Object';
 import { API_URL } from '../../../env';
 import axios from 'axios';
 import { Suspense, useEffect, useState } from 'react';

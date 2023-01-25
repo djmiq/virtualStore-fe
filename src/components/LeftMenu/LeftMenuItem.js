@@ -1,4 +1,5 @@
 import axios from 'axios';
+import React from 'react';
 import { useState } from 'react';
 import {BsArrowDownShort, BsArrowUpShort} from 'react-icons/bs';
 import { API_URL } from '../../env';

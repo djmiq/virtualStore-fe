@@ -1,3 +1,4 @@
+import React from 'react';
 import { RiCloseCircleLine } from 'react-icons/ri';
 import { CenterMenuComponent } from './CenterMenuComponent';
 import './RightMenu.scss';

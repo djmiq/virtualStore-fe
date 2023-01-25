@@ -1,5 +1,5 @@
+import React from 'react';
 import './TopMenu.scss';
-import * as THREE from 'three';
 import { BiMove, BiCrop, BiSave, BiMagnet } from 'react-icons/bi';
 import { TbColumnInsertLeft, TbColumnInsertRight, TbRotate, TbRotate2 } from 'react-icons/tb';
 import { BsBadge3D, BsAlignStart, BsAlignEnd, BsAlignTop, BsAlignBottom } from 'react-icons/bs';
@@ -7,7 +7,6 @@ import { MdDeleteForever, MdAddCircleOutline } from 'react-icons/md';
 import { AddItemToCanvas } from '../models/AddItemToCanvas';
 import { API_URL } from '../../env';
 import axios from 'axios';
-import { useEffect, useState } from 'react';
 import { Aligment } from '../models/Aligment';
 import { useParams } from 'react-router-dom';
 
@@ -139,7 +138,7 @@ export const TopMenu = (props) => {
             if(response.status === 200) {
                 let copyArray = objectOnCanvas
                 let filteredArray = copyArray.filter((item)=>{
-                    return item.key != element.uuid
+                    return Number(item.key) !== Number(element.uuid)
                 });
 
                 setObjectOnCanvas(filteredArray);

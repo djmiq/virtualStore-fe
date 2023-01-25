@@ -1,5 +1,4 @@
 import React from "react";
-import { useState } from "react";
 import './CenterMenuComponent.scss';
 import { AiFillCloseCircle } from 'react-icons/ai';
 

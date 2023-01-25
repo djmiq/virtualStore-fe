@@ -1,3 +1,4 @@
+import React from 'react';
 import './FilterModal.scss';
 import {AiOutlineClose} from 'react-icons/ai';
 import { Calendar } from 'react-calendar';
@@ -30,17 +31,6 @@ export const FilterModal = (props) => {
 
   const TrackbarTemplate = (item, key) => {
     const [trackbarValue, setTrackbarValue] = useState(0);
-
-    const setActiveItemHandler = (filterName, id) => {
-      let copyFilterModal = filterModal;
-      copyFilterModal.forEach(item=>{
-        if (item.name === filterName) {
-          item.values[id].checked = !item.values[id].checked
-        }
-
-        
-      })
-    }
 
     return (
       <div key={key} className='filter' style={{width: '100%'}}>
@@ -80,6 +70,7 @@ export const FilterModal = (props) => {
           } else if (item.type === 'combo') {
             return ComboTemplate(item, key)
           }
+          return 0;
         })}
       </div>
       <button>Zapisz</button>

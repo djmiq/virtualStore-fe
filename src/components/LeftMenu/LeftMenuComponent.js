@@ -1,3 +1,4 @@
+import React from 'react';
 import './LeftMenuComponent.scss';
 import { RiCloseCircleLine } from 'react-icons/ri';
 import { useEffect, useState } from 'react';
@@ -10,11 +11,12 @@ export const LeftMenuComponent = (props) => {
     const [menuStructure, setMenuStructure] = useState();
     const [getData, setGetData] = useState(false)
 
-    const headers = {
-        'Content-Type': 'application/json'
-    }
+    
 
     useEffect(()=>{
+        const headers = {
+            'Content-Type': 'application/json'
+        }
         if (!getData) {
             axios.post(API_URL+'/VirtualStore/getMenuItems', null, {headers})
                 .then((response)=>{
@@ -22,7 +24,7 @@ export const LeftMenuComponent = (props) => {
                     setGetData(true)
                 })
         }
-    },[])
+    },[getData])
 
     return (            
         <div className={`left-menu-container ${leftMenuOpened?'left-showMenu':'left-hideMenu'}`}>

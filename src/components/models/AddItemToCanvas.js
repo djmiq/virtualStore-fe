@@ -1,3 +1,4 @@
+import React from "react";
 import { Object } from "../Objects/Object";
 
 export const AddItemToCanvas = (props, sceneData) => {

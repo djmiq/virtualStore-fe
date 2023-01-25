@@ -1,7 +1,8 @@
+import React from 'react';
 import './DetailWindow.scss';
 import { ChromePicker } from 'react-color';
 import * as THREE from 'three';
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import axios from 'axios';
 import { API_URL } from '../../env';
 import { Oval } from 'react-loader-spinner';
@@ -65,14 +66,6 @@ export const DetailWindow = (props) => {
     }
 
     const chooseAddressHandler = (address) => {
-        let rotation;
-
-        if (activeItem.rotation._x > 0 || activeItem.rotation._x < 0) {
-            rotation = (activeItem.rotation._x * (180/Math.PI)).toFixed(0);
-        } else {
-            rotation = (activeItem.rotation._y * (180/Math.PI)).toFixed(0);
-        }
-
         const body = {
             shopId: shopId,
             items: [

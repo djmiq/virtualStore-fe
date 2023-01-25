@@ -1,3 +1,4 @@
+import React from 'react';
 import './App.scss';
 import * as THREE from 'three';
 import { Canvas, useThree} from '@react-three/fiber';
@@ -10,12 +11,11 @@ import { LeftMenuOpener } from './components/LeftMenu/LeftMenuOpener';
 import { TopMenu } from './components/TopMenu/TopMenu';
 import { AddNewItemModal } from './components/Modal/AddNewItem/AddNewItemModal';
 import axios from 'axios';
-import { API_URL, DEV_MODE } from './env';
+import { API_URL } from './env';
 import { AddItemToCanvas } from './components/models/AddItemToCanvas';
 import { DetailWindow } from './components/DetailWindow/DetailWindow';
 import { FilterModal } from './components/Modal/FilterModal/FilterModal';
 import { useParams } from 'react-router-dom';
-import { GetAllItems } from './components/models/GetAllItems';
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -43,6 +43,7 @@ function App() {
   const [view2D, setView2D] = useState(true);
   const [filterModal, setFilterModal] = useState(null);
   const [dataType, setDataType] = useState();
+  const [controlsRef2, setControlsRef2] = useState(controlsRef.current);
   appRender.current++;
 
   const { shopId } = useParams();
@@ -79,7 +80,7 @@ function App() {
 
   useEffect(()=>{
     let body;
-    if (uids != 0) {
+    if (uids !== '0') {
       body = {
         shopId: shopId,
         uids: arrayUids
@@ -93,7 +94,7 @@ function App() {
     let headers = {
       'Content-Type': 'application/json'
     }
-    if (!mapDataLoaded) {
+    if (!mapDataLoaded && sceneData) {
       let minX;
       let maxX;
       let minY;
@@ -158,7 +159,7 @@ function App() {
         })
       })
       .then(()=>{
-        if(controlsRef.current.object) {
+        if(controlsRef) {
           let camera = controlsRef.current.object;
           if(camera.position) {
             const point = new THREE.Vector3(((minX+maxX)/2)/100, 100, ((minY+maxY)/2)/100);
@@ -175,13 +176,13 @@ function App() {
             camera.zoom = (zoom*90)*-1;
             controlsRef.current.target.copy(point2);
             controlsRef.current.update();
+            setMapDataLoaded(true);
           }
         }
-        setMapDataLoaded(true);
       })
       
     }
-  },[mapDataLoaded])
+  }, [mapDataLoaded, sceneData])
 
   useEffect(() => {
     if (transformControlsMode === 'translate') {
@@ -264,7 +265,7 @@ function App() {
     }
   },[rotate15degMode])
 
-  useEffect(()=>{
+  useEffect((sceneData)=>{
     if(dataType) {
         const body = {
             "shopId": shopId,
@@ -320,7 +321,7 @@ function App() {
       )}
       
       <Canvas ref={canvasRef} orthographic={true} camera={{position: [0, 100, 0], fov: 35, zoom: 50}} >
-          <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} />
+          <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} onChange={(event)=>{setControlsRef2(controlsRef.currens)}} />
             {active && editMode === '1' && <TransformControls space='local' showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(snapRotateNumber * Math.PI) / 180} translationSnap={0.01} />}
               <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} >
                   {[...objectOnCanvas]}
