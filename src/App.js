@@ -2,20 +2,25 @@ import React from 'react';
 import './App.scss';
 import * as THREE from 'three';
 import { Canvas, useThree} from '@react-three/fiber';
-import { Plane, Select, TransformControls, MapControls} from "@react-three/drei";
+import { Plane, Select, TransformControls, MapControls, useTexture} from "@react-three/drei";
 import { useEffect, useRef, useState } from 'react';
 import { RightMenu } from './components/RightMenu/RightMenu';
 import { RightMenuOpener } from './components/RightMenu/RightMenuOpener';
 import { LeftMenuComponent } from './components/LeftMenu/LeftMenuComponent';
 import { LeftMenuOpener } from './components/LeftMenu/LeftMenuOpener';
-import { TopMenu } from './components/TopMenu/TopMenu';
+import { RightToolbar } from './components/RightToolbar/RightToolbar';
 import { AddNewItemModal } from './components/Modal/AddNewItem/AddNewItemModal';
 import axios from 'axios';
 import { API_URL } from './env';
 import { AddItemToCanvas } from './components/models/AddItemToCanvas';
-import { DetailWindow } from './components/DetailWindow/DetailWindow';
+import { BottomSummaryBar } from './components/BottomSummaryBar/BottomSummaryBar';
 import { FilterModal } from './components/Modal/FilterModal/FilterModal';
 import { useParams } from 'react-router-dom';
+import { MoveElementModal } from './components/Modal/MoveElementModal/MoveElementModal';
+import { Physics, RigidBody } from '@react-three/rapier';
+import { ContextMenu } from './components/ContextMenu/ContextMenu';
+import { copyElementToLeft, copyElementToRight } from './components/models/CopingElements';
+import { deleteObject } from './components/models/DeleteObject';
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -43,7 +48,12 @@ function App() {
   const [view2D, setView2D] = useState(true);
   const [filterModal, setFilterModal] = useState(null);
   const [dataType, setDataType] = useState();
-  const [controlsRef2, setControlsRef2] = useState(controlsRef.current);
+  const [activeMoveItemModal, setActiveMoveItemModal] = useState(null);
+  const [stepModal, setStepModal] = useState(false);
+  const [stepValue, setStepValue] = useState(1);
+  const [contextMenu, setContextMenu] = useState({});
+  const [contextMenuAction, setContextMenuAction] = useState();
+
   appRender.current++;
 
   const { shopId } = useParams();
@@ -52,11 +62,19 @@ function App() {
   const { editMode } = useParams();
   const { selectedId } = useParams();
 
+  let selectedItems = [];
+
 
   function TexturedPlane() {
-    // const texture = useTexture('/img/mapa1.jpg');    
-    // const material = new THREE.MeshBasicMaterial( { color: 'white', map: texture} );
-    const material = new THREE.MeshBasicMaterial( { color: 'white'} );
+    const texture = useTexture('/img/mapa1.jpg');    
+    const material = new THREE.MeshBasicMaterial( { color: 'white', map: texture} );
+    // const [refPlane] = usePlane(()=>({
+    //   mass: 10,
+    //   position: [0,0,0],
+    //   rotation: [-Math.PI/2, 0, 0],
+    //   type: 'Static'
+    // }))
+    // const material = new THREE.MeshBasicMaterial( { color: 'white'} );
     material.side = THREE.DoubleSide;  
     return (
       <Plane args={[(backgroundWidth/100)*1.03, (backgroundHeight/100)*1.03]} rotation={[-Math.PI/2, 0, 0]} material={material} />
@@ -180,7 +198,6 @@ function App() {
           }
         }
       })
-      
     }
   }, [mapDataLoaded, sceneData])
 
@@ -238,9 +255,9 @@ function App() {
   const setSelectedHandle = (event) => {
     if (editMode === '1') {
       if (event[0] && event[0].geometry.parameters) {
-        setSelected(prevState => [...prevState, ...event]);
+        setSelected(selected.concat(event))
       } else if (event[0] && event[0].parent.type === 'Mesh') {
-        setSelected([event[0].parent]);
+        setSelected(selected.concat(event[0].parent))
       } else {
         setSelected([]);
       }
@@ -291,12 +308,108 @@ function App() {
     }
   }, [dataType])
 
+  useEffect(()=>{
+    document.addEventListener('click', (e)=>{
+      if(e.type === 'click') {
+        setContextMenu({show: false})
+      }
+    })    
+  },[])
+
+  useEffect(()=>{
+    if (contextMenuAction === 'copyToLeft') {
+      copyElementToLeft(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas});
+    }
+
+    if (contextMenuAction === 'copyToRight') {
+      copyElementToRight(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas});
+    }
+
+    if (contextMenuAction === 'deleteItem') {
+      deleteObject(selected, {shopId: shopId, objectOnCanvas: objectOnCanvas, setObjectOnCanvas: setObjectOnCanvas, setSelected: setSelected});
+    }
+
+  },[contextMenuAction])
+
+  document.onkeydown = checkKey;
+  function checkKey(e) {
+    
+    let step = 0.01;
+    if (e.keyCode === 38) {
+      moveItems('up', step);
+    }
+    else if (e.keyCode == '40') {
+      moveItems('down', step);
+    }
+    else if (e.keyCode == '37') {
+      moveItems('left', step);
+    }
+    else if (e.keyCode == '39') {
+      moveItems('right', step);
+    }
+
+    if (e.keyCode === 38 && e.ctrlKey) {
+      moveItems('up', 0.1);
+    }
+    else if (e.keyCode === 40 && e.ctrlKey) {
+      moveItems('down', 0.1);
+    }
+    else if (e.keyCode === 37 && e.ctrlKey) {
+      moveItems('left', 0.1);
+    }
+    else if (e.keyCode === 39 && e.ctrlKey) {
+      moveItems('right', 0.1);
+    }
+
+    if (e.keyCode === 38 && e.shiftKey) {
+      moveItems('up', 1);
+    }
+    else if (e.keyCode === 40 && e.shiftKey) {
+      moveItems('down', 1);
+    }
+    else if (e.keyCode === 37 && e.shiftKey) {
+      moveItems('left', 1);
+    }
+    else if (e.keyCode === 39 && e.shiftKey) {
+      moveItems('right', 1);
+    }
+
+}
+
+  const moveItems = (direction, step) => {
+    if (direction === 'up') {
+      selected.forEach((item)=>{
+        item.translateZ(-step)
+        item.updateMatrix();
+      })
+    }
+    if (direction === 'down') {
+      selected.forEach((item)=>{
+        item.translateZ(step)
+        item.updateMatrix();
+      })
+    }
+    if (direction === 'left') {
+      selected.forEach((item)=>{
+        item.translateX(-step)
+        item.updateMatrix();
+      })
+    }
+    if (direction === 'right') {
+      selected.forEach((item)=>{
+        item.translateX(step)
+        item.updateMatrix();
+      })
+    }
+  }
+
   // console.log('Render', appRender.current);
   return (
     <div className="App" >
       {editMode === '1' && (
         <>
-          <TopMenu 
+          {contextMenu.show?<ContextMenu style={{top: contextMenu.posY, left: contextMenu.posX}} selectedItems={selected.length} setContextMenuAction={setContextMenuAction} />:''}
+          <RightToolbar 
           view2D={view2D} 
           setView2D={setView2D} 
           controlsRef={controlsRef} 
@@ -313,7 +426,12 @@ function App() {
           setRotate15degMode={setRotate15degMode} 
           activeArray={activeArray}
           setLeftMenuOpened={setLeftMenuOpened}
-          setAddItemModalOpen={setAddItemModalOpen} />
+          setAddItemModalOpen={setAddItemModalOpen}
+          setActiveMoveItemModal={setActiveMoveItemModal} 
+          stepModal={stepModal}
+          setStepModal={setStepModal}
+          stepValue={stepValue}
+          setStepValue={setStepValue} />
 
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
           <LeftMenuComponent leftMenuOpened={leftMenuOpened} setLeftMenuOpened={setLeftMenuOpened} setAddItemModalOpen={setAddItemModalOpen} sceneData={sceneData} setFilterModal={setFilterModal} setDataType={setDataType} />
@@ -321,17 +439,25 @@ function App() {
       )}
       
       <Canvas ref={canvasRef} orthographic={true} camera={{position: [0, 100, 0], fov: 35, zoom: 50}} >
-          <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} onChange={(event)=>{setControlsRef2(controlsRef.currens)}} />
-            {active && editMode === '1' && <TransformControls space='local' showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(snapRotateNumber * Math.PI) / 180} translationSnap={0.01} />}
-              <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} >
-                  {[...objectOnCanvas]}
-              </Select> 
-              {/* <Plane234 /> */}
-          <TexturedPlane />
+        
+          <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} />
+            {active && selected.length===1 && editMode === '1' && <TransformControls space='local' showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(snapRotateNumber * Math.PI) / 180} translationSnap={0.01} />}
+            <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} onContextMenu={(e)=>{
+              setContextMenu({
+                show: true, posX: e.pageX, posY: e.pageY
+              });
+              // console.log(e.object)
+              // active = e.object
+            }}>
+
+              {[...objectOnCanvas]}
+
+            </Select> 
+            <TexturedPlane />
+            
           <ambientLight args={[0xffffff]} intensity={1} />
           <pointLight intensity={4} position={[0, 10, 1]} />
-          <Test />
-        
+          <Test />        
         {/* <GizmoViewport /> */}
         {/* {DEV_MODE?<Stats />:''} */}
         
@@ -341,8 +467,9 @@ function App() {
           <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />
           <RightMenu rightMenuOpened={rightMenuOpened} setRightMenuOpened={setRightMenuOpened} backgroundImage={backgroundImage} setBackgroundImage={setBackgroundImage}/>
           {addItemModalOpen && (<AddNewItemModal setObjectOnCanvas={setObjectOnCanvas} setAddItemModalOpen={setAddItemModalOpen} controlsRef={controlsRef} />)}
-          {active && (<DetailWindow activeItem={active} setSelected={setSelected} />)}
+          {active && (<BottomSummaryBar activeItem={active} selected={selected} setSelected={setSelected} />)}
           {filterModal&&(<FilterModal filterModal={filterModal} setFilterModal={setFilterModal} />)}
+          {activeMoveItemModal&&(<MoveElementModal setActiveMoveItemModal={setActiveMoveItemModal} activeMoveItemModal={activeMoveItemModal} />)}
         </>
       )}
       

@@ -6,11 +6,13 @@
     "@react-three/cannon": "^6.5.2",
     "@react-three/drei": "^9.47.1",
     "@react-three/fiber": "^8.9.1",
+    "@react-three/rapier": "^0.12.2",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/user-event": "^13.5.0",
     "@types/three": "^0.146.0",
     "axios": "^1.2.2",
     "dotenv": "^16.0.3",
+    "lodash": "^4.17.21",
     "react": "^18.2.0",
     "react-calendar": "^4.0.0",
     "react-color": "^2.19.3",
@@ -35,7 +37,10 @@
     "extends": [
       "react-app",
       "react-app/jest"
-    ]
+    ],
+    "globals": {
+      "_": true
+    }
   },
   "browserslist": {
     "production": [

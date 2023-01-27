@@ -1,10 +1,15 @@
 .detail-window-container {
     position: absolute;
-    top: 50px;
-    right: 50px;
-    background-color: rgba(0,0,0,0.7);
+    bottom: 0px;
+    left: 50%;
+    transform: translate(-50%, 0);
+    background-color: rgba(0, 0, 0, 0.9);
     color: white;
     z-index: 1 !important;
+    display: flex;
+    font-size: 12px;
+    height: 30px;
+    border-radius: 8px 8px 0 0;
 
     .row {
         display: flex;
@@ -12,7 +17,6 @@
         align-items: center;
         justify-content: space-between;
         padding: 8px;
-        border-bottom: 1px solid gray;
 
         .label {
             font-size: bold;
@@ -20,6 +24,7 @@
             text-transform: uppercase;
             text-align: right;
             width: 100%;
+            white-space: nowrap;
         }
 
         input, button {
@@ -28,11 +33,12 @@
             outline: 0;
             box-shadow: 0;
             border: 0;
-            height: 20px;
-            min-width: 200px;
+            height: 15px;
             color: white;
             padding: 4px;
             text-align: center;
+            min-width: 50px;
+            width: 100%;
             cursor: pointer;
         }
 

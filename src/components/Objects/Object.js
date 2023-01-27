@@ -30,7 +30,7 @@ export const Object = (props) => {
     return (
         <>
             <mesh {...props} uuid={props.uniqueId} userData={{objectId: props.uniqueId, shapeId: props.shapeId, address: props.address, department: props.department, color: props.color}} rotation={[props.rX, props.rY, props.rZ]} >
-                <primitive object={allObjects[props.shape]} attach={"geometry"} />
+                <primitive  object={allObjects[props.shape]} attach={"geometry"} />
                 <meshPhongMaterial wireframeLinecap='square' emissive={'#'+props.color} shininess={10} color={'#'+props.color} />
                 <Edges />
                 <Text 
