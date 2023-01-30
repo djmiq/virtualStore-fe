@@ -10,6 +10,15 @@ export const AddNewItemModal = (props) => {
     const {controlsRef, setObjectOnCanvas} = props;
     const [catalogueRows, setCatalogueRows] = useState([]);
     const {shopId} = useParams();
+    let posX;
+    let posY;
+    if(controlsRef.current.target.x !== NaN && controlsRef.current.target.z !== NaN) {
+        posX = Number(controlsRef.current.target.x*100).toFixed(0);
+        posY = Number(controlsRef.current.target.z*100).toFixed(0)
+    } else {
+        posX = 0;
+        posY = 0;
+    }
     const addObjectToCanvasHandler = (element) => {
         let body = {
             shopId: shopId,
@@ -20,8 +29,8 @@ export const AddNewItemModal = (props) => {
                     shapeId: element.shapeId,
                     objectName: element.name,
                     color: element.color,
-                    x: Number(controlsRef.current.target.x*100).toFixed(0),
-                    y: Number(controlsRef.current.target.z*100).toFixed(0),
+                    x: posX,
+                    y: posY,
                     w: element.width,
                     h: element.height,
                     rX: 0,
@@ -34,6 +43,7 @@ export const AddNewItemModal = (props) => {
         const headers = { 
             'Content-Type': 'application/json'
         };
+
         axios.post(API_URL+'/VirtualStore/newElement', JSON.stringify(body), {headers})
             .then((result) => {
                 result.data.items.forEach(item=>{

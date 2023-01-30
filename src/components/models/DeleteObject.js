@@ -6,7 +6,6 @@ export function deleteObject(element, props) {
   const {shopId, objectOnCanvas, setObjectOnCanvas, setSelected} = props;
 
   let items = []
-
   element.forEach((item)=>{
     items.push({uniqueId: item.uuid})
   })

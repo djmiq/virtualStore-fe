@@ -2,18 +2,14 @@ import { useState } from 'react';
 import './MoveElementModal.scss';
 
 export const MoveElementModal = (props) => {
-  const [startValue, setStartValue] = useState(props.activeMoveItemModal.item.position.x);
-  console.log(props);
   const moveElement = (value, direction, item) => {
-    if (direction === 'left') {
-      item.translateX(-value)
-    } else if (direction === 'right') {
-      item.translateX(value)
-    }
-
-    if (!value) {
-      props.activeMoveItemModal.item.position.x = startValue;
-    }
+    item.forEach((i)=>{
+      if (direction === 'left') {
+        i.translateX(-value)
+      } else if (direction === 'right') {
+        i.translateX(value)
+      }
+    })
   }
   return (
     <div className="move-element-container">

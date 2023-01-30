@@ -58,4 +58,18 @@ export const Aligment = (arrayElements, direction) => {
       item.position.z = minZ
     })
   }
+
+  // Edges
+  if (direction === 'edges') {
+    if (arrayElements.length === 2) {
+      arrayElements = _.sortBy(arrayElements, (item)=>item.position.x);
+      
+      const distance = Number((arrayElements[1].position.x - arrayElements[0].position.x).toFixed(2));
+      const sumWidth = Number((arrayElements[1].geometry.parameters.width)/2 + (arrayElements[0].geometry.parameters.width)/2);
+
+      const translatewidth = distance-sumWidth;
+
+      arrayElements[1].translateX(-translatewidth)
+    }
+  }
 }

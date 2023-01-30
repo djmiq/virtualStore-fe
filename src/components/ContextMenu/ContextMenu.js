@@ -11,33 +11,41 @@ export const ContextMenu = (props) => {
   return (
     <div ref={menuRef} style={style} className="context-menu-container">
       <div onClick={()=>{setContextMenuAction('copyToLeft')}}>
-        <ContextMenuItem 
-          icon={<TbColumnInsertLeft />} 
-          name='Kopiuj element w lewo' 
-          disabled={selectedItems===1?false:true} 
-          event='copyToLeft'
-        />
+        <ContextMenuItem icon={<TbColumnInsertLeft />} name='Kopiuj element w lewo' disabled={selectedItems===1?false:true} event='copyToLeft' />
       </div>
       <div onClick={()=>{setContextMenuAction('copyToRight')}}>
-        <ContextMenuItem 
-          icon={<TbColumnInsertRight />} 
-          name='Kopiuj element w prawo' 
-          disabled={selectedItems===1?false:true}
-        />
+        <ContextMenuItem icon={<TbColumnInsertRight />} name='Kopiuj element w prawo' disabled={selectedItems===1?false:true} />
       </div>
-      <ContextMenuItem icon={<TbArrowLeftSquare />} name='Przesuń element w lewo' disabled={false} />
-      <ContextMenuItem icon={<TbArrowRightSquare />} name='Przesuń element w prawo' disabled={false} />
-      <ContextMenuItem icon={<BsAlignCenter />} name='Wyrównaj do środkowych krawędzi' disabled={selectedItems===2?false:true} />
-      <ContextMenuItem icon={<BsAlignTop />} name='Wyrównaj do górnej krawędzi' disabled={selectedItems>1?false:true} />
-      <ContextMenuItem icon={<BsAlignBottom />} name='Wyrównaj do dolnej krawędzi' disabled={selectedItems>1?false:true} />
-      <ContextMenuItem icon={<BsAlignStart />} name='Wyrównaj do lewej krawędzi' disabled={selectedItems>1?false:true} />
-      <ContextMenuItem icon={<BsAlignEnd />} name='Wyrównaj do prawej krawędzi' disabled={selectedItems>1?false:true} />
+      <div onClick={()=>{setContextMenuAction('moveToLeft')}}>
+        <ContextMenuItem icon={<TbArrowLeftSquare />} name='Przesuń element w lewo' disabled={false} />
+      </div>
+
+      <div onClick={()=>{setContextMenuAction('moveToRight')}}>
+        <ContextMenuItem icon={<TbArrowRightSquare />} name='Przesuń element w prawo' disabled={false} />
+      </div>
+
+      <div onClick={()=>{setContextMenuAction('alignToEdges')}}>
+        <ContextMenuItem icon={<BsAlignCenter />} name='Wyrównaj do środkowych krawędzi' disabled={selectedItems===2?false:true} />
+      </div>
+      
+      <div onClick={()=>{setContextMenuAction('alignToTop')}}>
+        <ContextMenuItem icon={<BsAlignTop />} name='Wyrównaj do górnej krawędzi' disabled={selectedItems>1?false:true} />
+      </div>
+
+      <div onClick={()=>{setContextMenuAction('alignToBottom')}}>
+        <ContextMenuItem icon={<BsAlignBottom />} name='Wyrównaj do dolnej krawędzi' disabled={selectedItems>1?false:true} />
+      </div>
+
+      <div onClick={()=>{setContextMenuAction('alignToLeft')}}>
+        <ContextMenuItem icon={<BsAlignStart />} name='Wyrównaj do lewej krawędzi' disabled={selectedItems>1?false:true} />
+      </div>
+
+      <div onClick={()=>{setContextMenuAction('alignToRight')}}>
+        <ContextMenuItem icon={<BsAlignEnd />} name='Wyrównaj do prawej krawędzi' disabled={selectedItems>1?false:true} />
+      </div>
+      
       <div onClick={()=>{setContextMenuAction('deleteItem')}}>
-        <ContextMenuItem 
-          icon={<BsTrash />} 
-          name='Usuń element' 
-          disabled={false} 
-        />
+        <ContextMenuItem icon={<BsTrash />} name='Usuń element' disabled={false} />
       </div>
     </div>
   )

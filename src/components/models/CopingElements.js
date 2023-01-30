@@ -1,9 +1,9 @@
 import axios from "axios";
-import { useParams } from "react-router-dom";
+import { GetAllItems } from '../models/GetAllItems';
 import { API_URL } from "../../env";
 import { AddItemToCanvas } from "./AddItemToCanvas";
 
-export const newCopiedElement = (element, direction, translateX, step, shopId, setObjectOnCanvas) => {
+export const newCopiedElement = (element, direction, translateX, step, shopId, setObjectOnCanvas, setSelected, sceneData) => {
   // SendConfigToAPI();
 
   let copyOfElement = element.clone();
@@ -49,24 +49,33 @@ export const newCopiedElement = (element, direction, translateX, step, shopId, s
                   shape: item.objectName,
                   color: item.color,
                   position: [item.x/100, item.h/100/2, item.y/100],
-                  setActive: true
               });
+
+              setTimeout(()=>{
+                const items = GetAllItems(sceneData);
+                items.forEach((item)=>{
+                    item.material.wireframe = false;
+                })
+                setSelected([items[items.length-1]]);
+                items[items.length-1].updateMatrix();
+              }, 150)
           })
       })  
 }
 
 export function copyElementToLeft(element, props) {
-  const {shopId, setObjectOnCanvas} = props;
+  const {shopId, setObjectOnCanvas, setSelected, sceneData} = props;
   if (element) {
     let translateX = -element.geometry.parameters.width;
-    newCopiedElement(element, 'left', translateX, 1, shopId, setObjectOnCanvas);
+    newCopiedElement(element, 'left', translateX, 1, shopId, setObjectOnCanvas, setSelected, sceneData);
   }
 }
 
 export function copyElementToRight(element, props) {
-  const {shopId, setObjectOnCanvas} = props;
+  const {shopId, setObjectOnCanvas, setSelected, sceneData} = props;
   if (element) {
+    
       let translateX = element.geometry.parameters.width;
-      newCopiedElement(element, 'right', translateX, 1, shopId, setObjectOnCanvas);
+      newCopiedElement(element, 'right', translateX, 1, shopId, setObjectOnCanvas, setSelected, sceneData);
   }
 }

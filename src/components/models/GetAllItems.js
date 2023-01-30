@@ -8,7 +8,6 @@ export const GetAllItems = (sceneData) => {
           })
       }
     })
-    console.log(items);
     return items;
   }
 }

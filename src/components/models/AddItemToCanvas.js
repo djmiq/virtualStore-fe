@@ -2,6 +2,8 @@ import React from "react";
 import { Object } from "../Objects/Object";
 
 export const AddItemToCanvas = (props, sceneData) => {
+    const {setSelected} = props
+
     props.setObjectOnCanvas((prevState)=>[...prevState, <Object 
         key={props.key} 
         rX={props.rX}
@@ -15,8 +17,4 @@ export const AddItemToCanvas = (props, sceneData) => {
         color={props.color} 
         position={props.position} />
     ]);
-    
-    if (props.setActive) {
-        // console.log('set active on', props.uniqueId);
-    }
 }

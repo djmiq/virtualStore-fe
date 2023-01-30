@@ -17,10 +17,12 @@ import { BottomSummaryBar } from './components/BottomSummaryBar/BottomSummaryBar
 import { FilterModal } from './components/Modal/FilterModal/FilterModal';
 import { useParams } from 'react-router-dom';
 import { MoveElementModal } from './components/Modal/MoveElementModal/MoveElementModal';
-import { Physics, RigidBody } from '@react-three/rapier';
 import { ContextMenu } from './components/ContextMenu/ContextMenu';
 import { copyElementToLeft, copyElementToRight } from './components/models/CopingElements';
 import { deleteObject } from './components/models/DeleteObject';
+import { MoveElement } from './components/models/MovingElements';
+import { Aligment } from './components/models/Aligment';
+import { TopBar } from './components/TopBar/TopBar';
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -53,6 +55,7 @@ function App() {
   const [stepValue, setStepValue] = useState(1);
   const [contextMenu, setContextMenu] = useState({});
   const [contextMenuAction, setContextMenuAction] = useState();
+  const [shopName, setShopName] = useState();
 
   appRender.current++;
 
@@ -121,6 +124,7 @@ function App() {
 
       axios.post(API_URL+'/VirtualStore/map', JSON.stringify(body), {headers})
       .then(response=>{
+        setShopName(response.data.shopName);
         response.data.items.forEach((item)=>{
           // MIN X
           if (minX) {
@@ -180,20 +184,24 @@ function App() {
         if(controlsRef) {
           let camera = controlsRef.current.object;
           if(camera.position) {
-            const point = new THREE.Vector3(((minX+maxX)/2)/100, 100, ((minY+maxY)/2)/100);
-            const point2 = new THREE.Vector3(((minX+maxX)/2)/100, 0, ((minY+maxY)/2)/100);
-            camera.position.copy(point);
-            camera.lookAt(point.x, 0, -point.y);
-            camera.updateProjectionMatrix();
-            camera.updateMatrix();
-            let zoom;
-            zoom = Math.min(
-              camera.left*2 / (maxX - minY),
-              camera.top*2 / (maxY - minY)
-            );
-            camera.zoom = (zoom*90)*-1;
-            controlsRef.current.target.copy(point2);
-            controlsRef.current.update();
+              let pointX = ((minX+maxX)/2)/100
+              let pointY = ((minY+maxY)/2)/100
+              const point = new THREE.Vector3(isNaN(pointX)?0:pointX, 100, isNaN(pointY)?0:pointY);
+              const point2 = new THREE.Vector3(isNaN(pointX)?0:pointX, 0, isNaN(pointY)?0:pointY);
+              camera.position.copy(point);
+              camera.lookAt(point.x, 0, -point.y);
+              camera.updateProjectionMatrix();
+              camera.updateMatrix();
+              let zoom;
+              zoom = Math.min(
+                camera.left*2 / (maxX - minY),
+                camera.top*2 / (maxY - minY),
+              );
+              camera.zoom = zoom > 0?(zoom*90)*-1:50;
+              controlsRef.current.target.copy(point2);
+              controlsRef.current.update();
+            
+            
             setMapDataLoaded(true);
           }
         }
@@ -318,15 +326,53 @@ function App() {
 
   useEffect(()=>{
     if (contextMenuAction === 'copyToLeft') {
-      copyElementToLeft(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas});
+      copyElementToLeft(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas, setSelected: setSelected, sceneData: sceneData});
+      setContextMenuAction(null);
     }
 
     if (contextMenuAction === 'copyToRight') {
-      copyElementToRight(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas});
+      copyElementToRight(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas, setSelected: setSelected, sceneData: sceneData});
+      setContextMenuAction(null);
     }
 
     if (contextMenuAction === 'deleteItem') {
       deleteObject(selected, {shopId: shopId, objectOnCanvas: objectOnCanvas, setObjectOnCanvas: setObjectOnCanvas, setSelected: setSelected});
+      setContextMenuAction(null);
+    }
+
+    if (contextMenuAction === 'moveToLeft') {
+      MoveElement(selected, 'left', {setActiveMoveItemModal});
+      setContextMenuAction(null);
+    }
+
+    if (contextMenuAction === 'moveToRight') {
+      MoveElement(selected, 'right', {setActiveMoveItemModal});
+      setContextMenuAction(null);
+    }
+
+    if (contextMenuAction === 'alignToEdges') {
+      Aligment(selected, 'edges');
+      setContextMenuAction(null);
+    }
+
+    if (contextMenuAction === 'alignToTop') {
+      Aligment(selected, 'top');
+      setContextMenuAction(null);
+    }
+
+    if (contextMenuAction === 'alignToBottom') {
+      Aligment(selected, 'bottom');
+      setContextMenuAction(null);
+    }
+
+    if (contextMenuAction === 'alignToLeft') {
+      Aligment(selected, 'left');
+      setContextMenuAction(null);
+    }
+
+    if (contextMenuAction === 'alignToRight') {
+      Aligment(selected, 'right');
+      setContextMenuAction(null);
     }
 
   },[contextMenuAction])
@@ -435,18 +481,18 @@ function App() {
 
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
           <LeftMenuComponent leftMenuOpened={leftMenuOpened} setLeftMenuOpened={setLeftMenuOpened} setAddItemModalOpen={setAddItemModalOpen} sceneData={sceneData} setFilterModal={setFilterModal} setDataType={setDataType} />
+          <TopBar shopname={shopName} />
         </>
       )}
       
       <Canvas ref={canvasRef} orthographic={true} camera={{position: [0, 100, 0], fov: 35, zoom: 50}} >
         
-          <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} />
+          <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} minZoom={10} zoom={50} />
             {active && selected.length===1 && editMode === '1' && <TransformControls space='local' showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(snapRotateNumber * Math.PI) / 180} translationSnap={0.01} />}
             <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} onContextMenu={(e)=>{
               setContextMenu({
                 show: true, posX: e.pageX, posY: e.pageY
               });
-              // console.log(e.object)
               // active = e.object
             }}>
 
@@ -467,7 +513,7 @@ function App() {
           <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />
           <RightMenu rightMenuOpened={rightMenuOpened} setRightMenuOpened={setRightMenuOpened} backgroundImage={backgroundImage} setBackgroundImage={setBackgroundImage}/>
           {addItemModalOpen && (<AddNewItemModal setObjectOnCanvas={setObjectOnCanvas} setAddItemModalOpen={setAddItemModalOpen} controlsRef={controlsRef} />)}
-          {active && (<BottomSummaryBar activeItem={active} selected={selected} setSelected={setSelected} />)}
+          {active && (<BottomSummaryBar activeItem={active} selected={selected} setSelected={setSelected} sceneData={sceneData} />)}
           {filterModal&&(<FilterModal filterModal={filterModal} setFilterModal={setFilterModal} />)}
           {activeMoveItemModal&&(<MoveElementModal setActiveMoveItemModal={setActiveMoveItemModal} activeMoveItemModal={activeMoveItemModal} />)}
         </>

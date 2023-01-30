@@ -57,12 +57,6 @@ export const RightToolbar = (props) => {
             
     }
 
-    
-
-    
-
-    
-
     const change2DHandler = () => {
         if (view2D) {
             controlsRef.current.object.position._y = 99.99999
@@ -77,10 +71,6 @@ export const RightToolbar = (props) => {
         setLeftMenuOpened(false);
     }
 
-    const moveElement = (activeItem, direction) => {
-        setActiveMoveItemModal({item: activeItem, direction: direction})
-    }
-
     return (
         <div className="top-menu-container">
             <div className={`item ${view2D?'disabled':'active'}`} onClick={()=>change2DHandler()}><BsBadge3D /></div>
@@ -92,15 +82,7 @@ export const RightToolbar = (props) => {
             <div className={`item ${activeItem?'active':'disabled'}`} onClick={()=>addItemMenuHandler()}><MdAddCircleOutline /></div>
             <div className={`item ${step===1?'active':'disabled'}`} onClick={()=>setStep(1)}><TbNumber1 /></div>
             <div className={`item ${step===2?'active':'disabled'} separator`} onClick={()=>setStep(2)}><TbNumber2 /></div>
-            {/* <div className={`item ${activeItem?'active':'disabled'}`} onClick={()=>moveElement(activeItem, 'right')}><TbArrowRightSquare /></div> */}
-            {/* <div className={`item ${activeItem?'active':'disabled'}`} onClick={()=>moveElement(activeItem, 'left')}><TbArrowLeftSquare /></div> */}
-            {/* <div className={`item ${activeArray.length>1?'active':'disabled'}`} onClick={()=>Aligment(activeArray, 'top')}><BsAlignTop /></div> */}
-            {/* <div className={`item ${activeArray.length>1?'active':'disabled'}`} onClick={()=>Aligment(activeArray, 'right')}><BsAlignEnd /></div> */}
-            {/* <div className={`item ${activeArray.length>1?'active':'disabled'}`} onClick={()=>Aligment(activeArray, 'bottom')}><BsAlignBottom /></div> */}
-            {/* <div className={`item ${activeArray.length>1?'active':'disabled'}`} onClick={()=>Aligment(activeArray, 'left')}><BsAlignStart /></div> */}
-            <div className={`item ${activeItem?'active':'disabled'} separator`} onClick={()=>console.log('magnet')}><BiMagnet /></div>
             <div className={`item ${props.itemEdited?'active' : 'disabled'}`} onClick={()=>SendConfigToAPI()}><BiSave /></div>
-            {/* <div className={`item active`}><ModeDropDown dataType={dataType} setDataType={setDataType} /></div> */}
         </div>
     )
 }

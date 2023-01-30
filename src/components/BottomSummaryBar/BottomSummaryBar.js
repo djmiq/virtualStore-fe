@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import './BottomSummaryBar.scss';
 import { ChromePicker } from 'react-color';
 import * as THREE from 'three';
@@ -7,18 +7,26 @@ import axios from 'axios';
 import { API_URL } from '../../env';
 import { Oval } from 'react-loader-spinner';
 import { useParams } from 'react-router-dom';
+import { GetAllItems } from '../models/GetAllItems';
 
 export const BottomSummaryBar = (props) => {
 
     let {shopId} = useParams()
     
-    const {activeItem, setSelected, selected} = props;
+    const {activeItem, setSelected, selected, sceneData} = props;
     const [colorpickerActive, setColorpickerActive] = useState(false);
     const [color, setColor] = useState('#'+activeItem.color);
     const [comboboxOpened, setComboboxOpened] = useState(false);
     const [arrayOfElements, setArrayOfElements] = useState([]);
     const [copyArrayOfElements, setCopyArrayOfElements] = useState([]);
     const [dataLoaded, setDataLoaded] = useState(false);
+
+    let AllItems = GetAllItems(sceneData);
+
+    let minXMesh = _.minBy(AllItems, (item)=>item.position.x)
+    let minYMesh = _.minBy(AllItems, (item)=>item.position.z)
+    let minXGlobal = minXMesh.position.x*100;
+    let minYGlobal = minYMesh.position.z*100;
 
     let minX;
     let minY;
@@ -63,6 +71,9 @@ export const BottomSummaryBar = (props) => {
                 maxY = element.position.z
             }
         })
+
+        minX = ((minXGlobal/100)*-1)+minX
+        maxX = ((minXGlobal/100)*-1)+maxX
     }
 
     const changeXHandler = (event) => {
@@ -87,8 +98,10 @@ export const BottomSummaryBar = (props) => {
         setColor(event.hex);
     }
 
-    const showAddressesHandler = () => {
+    const showAddressesHandler = (event) => {
+
         setComboboxOpened(true);
+
         const body = {
             shopId: shopId
         }
@@ -100,6 +113,8 @@ export const BottomSummaryBar = (props) => {
             setDataLoaded(true)
             setArrayOfElements(response.data.elementRows);
             setCopyArrayOfElements(response.data.elementRows);
+            const container = document.querySelector('.combo-box-container');
+            container.style.left = event.pageX;
         })
     }
 
@@ -147,24 +162,23 @@ export const BottomSummaryBar = (props) => {
         } else {
             setArrayOfElements(copyMainArray);
         }
-        
     }
 
     return (
         selected.length === 1? (
             <div className="detail-window-container">
-                <div className='row'>
+                <div className='row separator'>
                     <div className='label'>ID:</div>
-                    <div className='input'><input type='text' defaultValue={activeItem.uuid} disabled /></div>
+                    <div className='input'>{activeItem.uuid}</div>
                 </div>
-                <div className='row'>
+                <div className='row separator'>
                     <div className='label'>Nazwa:</div>
-                    <div className='input'><input type='text' defaultValue={activeItem.shape} disabled /></div>
+                    <div className='input'>{activeItem.shape}</div>
                 </div>
-                <div className='row'>
+                <div className='row separator'>
                     <div className='label'>Adres:</div>
                     <div className='input'>
-                        <button onClick={()=>{showAddressesHandler()}}>{activeItem.address}</button>
+                        <button onClick={(event)=>{showAddressesHandler(event)}}>{activeItem.address}</button>
                         {comboboxOpened && (
                             <div className='combo-box-container'>
                                 <input type="text" placeholder='Szukaj...' onChange={(event)=>filterElements(event)}/>
@@ -188,46 +202,46 @@ export const BottomSummaryBar = (props) => {
                         )}
                     </div>
                 </div>
-                <div className='row'>
+                <div className='row separator'>
                     <div className='label'>Dział:</div>
-                    <div className='input'><input type='text' defaultValue={activeItem.department} /></div>
+                    <div className='input'>{activeItem.department}</div>
                 </div>
                 <div className='row'>
                     <div className='label'>X:</div>
-                    <div className='input'><input type='number' onChange={(event)=>changeXHandler(event)} defaultValue={Math.round(activeItem.position.x*100)} /></div>
+                    <div className='input'>{activeItem.position.x + ((minXGlobal/100)*-1)}</div>
                 </div>
-                <div className='row'>
+                <div className='row separator'>
                     <div className='label'>Y:</div>
-                    <div className='input'><input type='number' onChange={(event)=>changeYHandler(event)} defaultValue={Math.round(activeItem.position.z*100)} /></div>
+                    <div className='input'>{activeItem.position.z + ((minYGlobal/100)*-1)}</div>
                 </div>
                 {activeItem.geometry.parameters.width ? (
                     
                     <div className='row'>
                         <div className='label'>Szer.:</div>
-                        <div className='input'><input type='number' onChange={(event)=>changeWidthHandler(event)} defaultValue={activeItem.geometry.parameters.width*100} disabled /></div>
+                        <div className='input'>{activeItem.geometry.parameters.width}m</div>
                     </div>
                 ):''}
             
                 <div className='row'>
                     <div className='label'>Wys.:</div>
-                    <div className='input'><input type='number' defaultValue={activeItem.geometry.parameters.height*100} disabled /></div>
+                    <div className='input'>{activeItem.geometry.parameters.height}m</div>
                 </div>
-                <div className='row'>
+                <div className='row separator'>
                     <div className='label'>Gł.:</div>
-                    <div className='input'><input type='number' defaultValue={activeItem.geometry.parameters.depth*100} disabled /></div>
+                    <div className='input'>{activeItem.geometry.parameters.depth}m</div>
                 </div>
                 <div className='row'>
                     <div className='label'>Kolor</div>
                     <div className='input'>
-                        <button onClick={()=>{colorPickerHandle()}} style={{backgroundColor: '#'+activeItem.color}}></button> 
+                        <button onClick={()=>{colorPickerHandle()}} style={{backgroundColor: '#'+activeItem.color, width: '15px', height: '15px', minWidth: 'unset'}}></button> 
                     </div>
                 </div>
             </div>
         ) : (
             <div className="detail-window-container">
                 <div className='row'>Ilość zaznaczonych: {selected.length}</div>
-                <div className='row'>X: {minX!==maxX?minX+' - '+maxX:maxX}</div>
-                <div className='row'>Y: {minY!==maxY?minY+' - '+maxY:maxY}</div>
+                <div className='row'>X: {minX +'-'+ maxX}m</div>
+                <div className='row'>Y: {minY +'-'+ maxY}m</div>
             </div>
         )
     )
