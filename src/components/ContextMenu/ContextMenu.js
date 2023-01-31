@@ -2,11 +2,26 @@ import './ContextMenu.scss';
 import { ContextMenuItem } from './ContextMenuItem/ContextMenuItem';
 import { TbColumnInsertLeft, TbColumnInsertRight, TbArrowLeftSquare, TbArrowRightSquare } from 'react-icons/tb';
 import { BsAlignTop, BsAlignBottom, BsAlignStart, BsAlignEnd, BsAlignCenter, BsTrash} from 'react-icons/bs';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 export const ContextMenu = (props) => {
-  const {style, selectedItems, setContextMenuAction} = props
-  const {menuRef} = useRef();
+  const {style, selectedItems, setContextMenuAction, setContextMenu, contextMenu} = props
+  const menuRef = useRef();
+  useEffect(()=>{
+    const topLeft = menuRef.current.getBoundingClientRect();
+    const canvasHeight = document.querySelector('canvas').height;
+    const canvasWidth = document.querySelector('canvas').width;
+
+    if ((topLeft.y + topLeft.height) > canvasHeight) {
+      const menu = document.querySelector('.context-menu-container');
+      menu.style.top = contextMenu.posY - topLeft.height+'px';
+    }
+
+    if ((topLeft.x + topLeft.width) > canvasWidth) {
+      const menu = document.querySelector('.context-menu-container');
+      menu.style.left = contextMenu.posX - topLeft.width+'px';
+    }
+  },[])
 
   return (
     <div ref={menuRef} style={style} className="context-menu-container">
