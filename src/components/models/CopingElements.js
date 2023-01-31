@@ -64,18 +64,18 @@ export const newCopiedElement = (element, direction, translateX, step, shopId, s
 }
 
 export function copyElementToLeft(element, props) {
-  const {shopId, setObjectOnCanvas, setSelected, sceneData} = props;
+  const {shopId, setObjectOnCanvas, setSelected, sceneData, step} = props;
   if (element) {
     let translateX = -element.geometry.parameters.width;
-    newCopiedElement(element, 'left', translateX, 1, shopId, setObjectOnCanvas, setSelected, sceneData);
+    newCopiedElement(element, 'left', translateX, step, shopId, setObjectOnCanvas, setSelected, sceneData);
   }
 }
 
 export function copyElementToRight(element, props) {
-  const {shopId, setObjectOnCanvas, setSelected, sceneData} = props;
+  const {shopId, setObjectOnCanvas, setSelected, sceneData, step} = props;
   if (element) {
     
       let translateX = element.geometry.parameters.width;
-      newCopiedElement(element, 'right', translateX, 1, shopId, setObjectOnCanvas, setSelected, sceneData);
+      newCopiedElement(element, 'right', translateX, step, shopId, setObjectOnCanvas, setSelected, sceneData);
   }
 }
