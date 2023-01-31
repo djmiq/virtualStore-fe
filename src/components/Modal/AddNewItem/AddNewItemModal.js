@@ -5,6 +5,7 @@ import axios from 'axios';
 import { Suspense, useEffect, useState } from 'react';
 import { AddItemToCanvas } from '../../models/AddItemToCanvas';
 import { useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
 
 export const AddNewItemModal = (props) => {
     const {controlsRef, setObjectOnCanvas} = props;
@@ -62,6 +63,7 @@ export const AddNewItemModal = (props) => {
                         position: [item.x/100, item.h/100/2, item.y/100]
                       });
                 })
+                toast('Poprawnie dodano element', {type: 'success'})
             }).catch((err) => {
                 console.log(err);
             });
