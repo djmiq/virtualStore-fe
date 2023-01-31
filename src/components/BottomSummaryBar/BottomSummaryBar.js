@@ -74,18 +74,8 @@ export const BottomSummaryBar = (props) => {
 
         minX = ((minXGlobal/100)*-1)+minX
         maxX = ((minXGlobal/100)*-1)+maxX
-    }
-
-    const changeXHandler = (event) => {
-        activeItem.position.x = event.target.value/100
-    }
-
-    const changeYHandler = (event) => {
-        activeItem.position.z = event.target.value/100
-    }
-
-    const changeWidthHandler = (event) => {
-        activeItem.geometry.parameters.width = event.target.value/100
+        minY = ((minYGlobal/100)*-1)+minY
+        maxY = ((minYGlobal/100)*-1)+maxY
     }
 
     const colorPickerHandle = () => {
@@ -208,11 +198,11 @@ export const BottomSummaryBar = (props) => {
                 </div>
                 <div className='row'>
                     <div className='label'>X:</div>
-                    <div className='input'>{activeItem.position.x + ((minXGlobal/100)*-1)}</div>
+                    <div className='input'>{(activeItem.position.x + ((minXGlobal/100)*-1)).toFixed(2)}m</div>
                 </div>
                 <div className='row separator'>
                     <div className='label'>Y:</div>
-                    <div className='input'>{activeItem.position.z + ((minYGlobal/100)*-1)}</div>
+                    <div className='input'>{(activeItem.position.z + ((minYGlobal/100)*-1)).toFixed(2)}m</div>
                 </div>
                 {activeItem.geometry.parameters.width ? (
                     
@@ -240,8 +230,8 @@ export const BottomSummaryBar = (props) => {
         ) : (
             <div className="detail-window-container">
                 <div className='row'>Ilość zaznaczonych: {selected.length}</div>
-                <div className='row'>X: {minX +'-'+ maxX}m</div>
-                <div className='row'>Y: {minY +'-'+ maxY}m</div>
+                <div className='row'>X: {minX.toFixed(2) +'-'+ maxX.toFixed(2)}m</div>
+                <div className='row'>Y: {minY.toFixed(2) +'-'+ maxY.toFixed(2)}m</div>
             </div>
         )
     )

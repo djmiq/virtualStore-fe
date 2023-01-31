@@ -48,6 +48,8 @@
         }
 
         .input {
+            white-space: nowrap;
+
             .sketch-picker, .combo-box-container {
                 position: fixed;
                 z-index: 10;
