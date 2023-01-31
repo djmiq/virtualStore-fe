@@ -23,6 +23,9 @@ import { deleteObject } from './components/models/DeleteObject';
 import { MoveElement } from './components/models/MovingElements';
 import { Aligment } from './components/models/Aligment';
 import { TopBar } from './components/TopBar/TopBar';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import { isNumber } from 'lodash';
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -46,7 +49,7 @@ function App() {
   const controlsRef = useRef();
   const [sceneData, setSceneData] = useState();
   const appRender = useRef(0);
-  const [ itemEdited, setItemEdited ] = useState(false);
+  const [itemEdited, setItemEdited ] = useState(false);
   const [view2D, setView2D] = useState(true);
   const [filterModal, setFilterModal] = useState(null);
   const [dataType, setDataType] = useState();
@@ -56,6 +59,7 @@ function App() {
   const [contextMenu, setContextMenu] = useState({});
   const [contextMenuAction, setContextMenuAction] = useState();
   const [shopName, setShopName] = useState();
+  const [step, setStep] = useState(1);
 
   appRender.current++;
 
@@ -64,9 +68,6 @@ function App() {
   const arrayUids = uids.split(',');
   const { editMode } = useParams();
   const { selectedId } = useParams();
-
-  let selectedItems = [];
-
 
   function TexturedPlane() {
     const texture = useTexture('/img/mapa1.jpg');    
@@ -193,11 +194,18 @@ function App() {
               camera.updateProjectionMatrix();
               camera.updateMatrix();
               let zoom;
+              console.log(camera.left*2 / (maxX - minY))
               zoom = Math.min(
                 camera.left*2 / (maxX - minY),
                 camera.top*2 / (maxY - minY),
               );
-              camera.zoom = zoom > 0?(zoom*90)*-1:50;
+              console.log(zoom);
+              if (zoom > 0) {
+                zoom = (zoom*90)*-1
+              } else {
+                zoom = 100
+              }
+              camera.zoom = zoom;
               controlsRef.current.target.copy(point2);
               controlsRef.current.update();
             
@@ -246,7 +254,6 @@ function App() {
 
     if (selected.length > 0) {
       selected.forEach(item=>item.material.wireframe = true);
-      selected[0].material.wireframe = true
       setItemEdited(true);
     }
   }, [backgroundImage, selected])
@@ -262,13 +269,20 @@ function App() {
 
   const setSelectedHandle = (event) => {
     if (editMode === '1') {
-      if (event[0] && event[0].geometry.parameters) {
-        setSelected(selected.concat(event))
-      } else if (event[0] && event[0].parent.type === 'Mesh') {
-        setSelected(selected.concat(event[0].parent))
-      } else {
-        setSelected([]);
+      let copySelected = []
+      if(event.length > 0) {
+        
+        event.forEach((item)=>{
+          if(item.geometry.parameters && isNumber(item.uuid)) {
+            copySelected.push(item);
+          } else if(item.parent.type === 'Mesh') {
+            copySelected.push(item.parent)
+          }
+        })
+      } else if(event.length === 0) {
+        copySelected = [];
       }
+      setSelected(copySelected);
     }
   }
 
@@ -326,12 +340,12 @@ function App() {
 
   useEffect(()=>{
     if (contextMenuAction === 'copyToLeft') {
-      copyElementToLeft(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas, setSelected: setSelected, sceneData: sceneData});
+      copyElementToLeft(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas, setSelected: setSelected, sceneData: sceneData, step: step});
       setContextMenuAction(null);
     }
 
     if (contextMenuAction === 'copyToRight') {
-      copyElementToRight(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas, setSelected: setSelected, sceneData: sceneData});
+      copyElementToRight(...selected, {shopId: shopId, setObjectOnCanvas: setObjectOnCanvas, setSelected: setSelected, sceneData: sceneData, step: step});
       setContextMenuAction(null);
     }
 
@@ -454,7 +468,7 @@ function App() {
     <div className="App" >
       {editMode === '1' && (
         <>
-          {contextMenu.show?<ContextMenu style={{top: contextMenu.posY, left: contextMenu.posX}} selectedItems={selected.length} setContextMenuAction={setContextMenuAction} />:''}
+          {contextMenu.show?<ContextMenu style={{top: contextMenu.posY, left: contextMenu.posX}} selectedItems={selected.length} contextMenu={contextMenu} setContextMenu={setContextMenu} setContextMenuAction={setContextMenuAction} />:''}
           <RightToolbar 
           view2D={view2D} 
           setView2D={setView2D} 
@@ -476,12 +490,13 @@ function App() {
           setActiveMoveItemModal={setActiveMoveItemModal} 
           stepModal={stepModal}
           setStepModal={setStepModal}
-          stepValue={stepValue}
-          setStepValue={setStepValue} />
+          step={step}
+          setStep={setStep} />
 
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
           <LeftMenuComponent leftMenuOpened={leftMenuOpened} setLeftMenuOpened={setLeftMenuOpened} setAddItemModalOpen={setAddItemModalOpen} sceneData={sceneData} setFilterModal={setFilterModal} setDataType={setDataType} />
           <TopBar shopname={shopName} />
+          <ToastContainer position='top-right' autoClose={2500} />
         </>
       )}
       
@@ -489,7 +504,7 @@ function App() {
         
           <MapControls makeDefault ref={controlsRef} enableDamping={false} enableRotate={!view2D} minZoom={10} zoom={50} />
             {active && selected.length===1 && editMode === '1' && <TransformControls space='local' showX={showX} showY={showY} showZ={showZ} object={active} mode={transformControlsMode} rotationSnap={(snapRotateNumber * Math.PI) / 180} translationSnap={0.01} />}
-            <Select multiple={false} backgroundColor='red' onChange={(event)=>setSelectedHandle(event)} onContextMenu={(e)=>{
+            <Select multiple box onChange={(event)=>setSelectedHandle(event)} onContextMenu={(e)=>{
               setContextMenu({
                 show: true, posX: e.pageX, posY: e.pageY
               });
