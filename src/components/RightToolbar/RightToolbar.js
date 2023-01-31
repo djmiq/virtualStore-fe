@@ -9,12 +9,12 @@ import { AddItemToCanvas } from '../models/AddItemToCanvas';
 import { API_URL } from '../../env';
 import axios from 'axios';
 import { useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
 
 export const RightToolbar = (props) => {
-    const { copyStepModal, setActiveMoveItemModal, setTransformControlsMode, transformControlsMode, sceneData, activeItem, setObjectOnCanvas, objectOnCanvas, setSelected, view2D, setView2D, controlsRef, rotate15degMode, setRotate15degMode, activeArray, setAddItemModalOpen, setLeftMenuOpened} = props;
+    const { step, setStep, copyStepModal, setActiveMoveItemModal, setTransformControlsMode, transformControlsMode, sceneData, activeItem, setObjectOnCanvas, objectOnCanvas, setSelected, view2D, setView2D, controlsRef, rotate15degMode, setRotate15degMode, activeArray, setAddItemModalOpen, setLeftMenuOpened} = props;
     
     let {shopId} = useParams();
-    const [step, setStep] = useState(1);
 
     function SendConfigToAPI() {
         let body = {
@@ -51,6 +51,9 @@ export const RightToolbar = (props) => {
             .then(response=>{
                 if (response.status === 200) {
                     props.setItemEdited(false);
+                    toast('Zapisano pomyślnie', {type: 'success'})
+                } else {
+                    toast('Błąd zapisu', {type: 'error'})
                 }
             }
         )
