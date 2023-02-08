@@ -1,6 +1,5 @@
 import axios from "axios";
 import { API_URL } from "../../env";
-import { differenceBy, forEach, includes } from "lodash";
 import { toast } from "react-toastify";
 
 export function deleteObject(element, props) {

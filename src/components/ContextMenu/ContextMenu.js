@@ -5,6 +5,8 @@ import {
   TbColumnInsertRight,
   TbArrowLeftSquare,
   TbArrowRightSquare,
+  TbNumbers,
+  TbRotate,
 } from "react-icons/tb";
 import {
   BsAlignTop,
@@ -16,6 +18,8 @@ import {
 } from "react-icons/bs";
 import { useEffect, useRef } from "react";
 import { ChooseStepComponent } from "./ContextMenuItem/ChooseStepComponent";
+import { MoveElementsComponent } from "./ContextMenuItem/MoveElementsComponent";
+import { SetAddresses } from "../models/SetAddresses";
 
 export const ContextMenu = (props) => {
   const {
@@ -26,6 +30,7 @@ export const ContextMenu = (props) => {
     contextMenu,
     step,
     setStep,
+    selected,
   } = props;
   const menuRef = useRef();
 
@@ -77,27 +82,31 @@ export const ContextMenu = (props) => {
           }
         />
       </div>
-      <div
-        onClick={() => {
-          setContextMenuAction("moveToLeft");
-        }}
-      >
+      <div>
         <ContextMenuItem
           icon={<TbArrowLeftSquare />}
           name="Przesuń element w lewo"
           disabled={false}
+          additional={
+            <MoveElementsComponent
+              setContextMenuAction={setContextMenuAction}
+              contextMenuValue={"moveToLeft"}
+            />
+          }
         />
       </div>
 
-      <div
-        onClick={() => {
-          setContextMenuAction("moveToRight");
-        }}
-      >
+      <div>
         <ContextMenuItem
           icon={<TbArrowRightSquare />}
           name="Przesuń element w prawo"
           disabled={false}
+          additional={
+            <MoveElementsComponent
+              setContextMenuAction={setContextMenuAction}
+              contextMenuValue={"moveToRight"}
+            />
+          }
         />
       </div>
 
@@ -157,6 +166,29 @@ export const ContextMenu = (props) => {
         <ContextMenuItem
           icon={<BsAlignEnd />}
           name="Wyrównaj do prawej krawędzi"
+          disabled={selectedItems > 1 ? false : true}
+        />
+      </div>
+      <div
+        onClick={() => {
+          setContextMenuAction("changeAddresses");
+        }}
+      >
+        <ContextMenuItem
+          icon={<TbNumbers />}
+          name="Zmień masowo adresację"
+          disabled={selectedItems > 1 ? false : true}
+        />
+      </div>
+
+      <div
+        onClick={() => {
+          setContextMenuAction("rotateElements");
+        }}
+      >
+        <ContextMenuItem
+          icon={<TbRotate />}
+          name="Odwróć zaznaczone elementy"
           disabled={selectedItems > 1 ? false : true}
         />
       </div>

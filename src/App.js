@@ -7,8 +7,8 @@ import {
   Select,
   TransformControls,
   MapControls,
-  useTexture,
   Grid,
+  Stats,
 } from "@react-three/drei";
 import { useEffect, useRef, useState } from "react";
 import { RightMenu } from "./components/RightMenu/RightMenu";
@@ -23,7 +23,6 @@ import { AddItemToCanvas } from "./components/models/AddItemToCanvas";
 import { BottomSummaryBar } from "./components/BottomSummaryBar/BottomSummaryBar";
 import { FilterModal } from "./components/Modal/FilterModal/FilterModal";
 import { useParams } from "react-router-dom";
-import { MoveElementModal } from "./components/Modal/MoveElementModal/MoveElementModal";
 import { ContextMenu } from "./components/ContextMenu/ContextMenu";
 import {
   copyElementToLeft,
@@ -37,7 +36,12 @@ import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { isNumber } from "lodash";
 import { SaveConfigToAPI } from "./components/models/SaveConfigToAPI";
-import { info } from "sass";
+import { CopingGroupElements } from "./components/models/CopingGroupElements";
+import { SetAddressModal } from "./components/Modal/SetAddressModal/SetAddressModal";
+import { ChangeAddressModal } from "./components/Modal/ChangeAddressModal/ChangeAddressModal";
+import { EditButton } from "./components/EditButton";
+import { Switcher3D } from "./components/Switcher3D";
+import { RotateElements } from "./components/Modal/RotateElements/RotateElements";
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -57,7 +61,6 @@ function App() {
   const [showY, setShowY] = useState(true);
   const [showZ, setShowZ] = useState(true);
   const active = selected[0];
-  const activeArray = selected;
   const canvasRef = useRef();
   const controlsRef = useRef();
   const [sceneData, setSceneData] = useState();
@@ -66,14 +69,21 @@ function App() {
   const [view2D, setView2D] = useState(true);
   const [filterModal, setFilterModal] = useState(null);
   const [dataType, setDataType] = useState();
-  const [activeMoveItemModal, setActiveMoveItemModal] = useState(null);
   const [stepModal, setStepModal] = useState(false);
   const [contextMenu, setContextMenu] = useState({});
   const [contextMenuAction, setContextMenuAction] = useState();
   const [shopName, setShopName] = useState();
   const [step, setStep] = useState(1);
-  const [showGrid, setShowGrid] = useState(true);
-  // const [toastInfoMessage, setToastInfoMessage] = useState("asd");
+  const [showGrid, setShowGrid] = useState(false);
+  const [toastInfoMessage, setToastInfoMessage] = useState();
+  const [showAddressModal, setShowAddressModal] = useState(false);
+  const [defaultAddressModal, setDefaultAddressModal] = useState();
+  const [changeAddressModal, setChangeAddressModal] = useState(false);
+  const [catalogueRows, setCatalogueRows] = useState();
+  const copyElements = useRef();
+  const [allObjects, setAllObjects] = useState();
+  const [rotateElModal, setRotateElModal] = useState();
+  const [dpr, setDpr] = useState(1.5);
 
   appRender.current++;
 
@@ -84,10 +94,10 @@ function App() {
   const { selectedId } = useParams();
 
   function TexturedPlane() {
-    const texture = useTexture("/img/mapa1.jpg");
+    // const texture = useTexture("/img/mapa1.jpg");
     const material = new THREE.MeshBasicMaterial({
       color: "white",
-      map: texture,
+      // map: texture,
     });
     // const [refPlane] = usePlane(()=>({
     //   mass: 10,
@@ -122,6 +132,22 @@ function App() {
   };
 
   useEffect(() => {
+    axios.get(API_URL + "/VirtualStore/getCatalogue").then((response) => {
+      const data = response.data.catalogueRows;
+      setCatalogueRows(response.data.catalogueRows);
+      let allObjects2 = {};
+      data.forEach((item) => {
+        allObjects2[item.name] = new THREE.BoxGeometry(
+          item.width / 100,
+          item.height / 100,
+          item.depth / 100
+        );
+      });
+      setAllObjects(allObjects2);
+    });
+  }, []);
+
+  useEffect(() => {
     let body;
     if (uids !== "0") {
       body = {
@@ -137,7 +163,7 @@ function App() {
     let headers = {
       "Content-Type": "application/json",
     };
-    if (!mapDataLoaded && sceneData) {
+    if (!mapDataLoaded && sceneData && allObjects) {
       let minX;
       let maxX;
       let minY;
@@ -200,6 +226,8 @@ function App() {
               shape: item.objectName,
               color: color,
               position: [item.x / 100, item.h / 100 / 2, item.y / 100],
+              shelfs: item.shelfs,
+              allObjects: allObjects,
             });
           });
         })
@@ -241,7 +269,7 @@ function App() {
           }
         });
     }
-  }, [mapDataLoaded, sceneData]);
+  }, [mapDataLoaded, sceneData, allObjects]);
 
   useEffect(() => {
     if (transformControlsMode === "translate") {
@@ -294,19 +322,28 @@ function App() {
   }
 
   const setSelectedHandle = (event) => {
-    if (editMode === "1") {
+    if (editMode === "2") {
       let copySelected = [];
       if (event.length > 0) {
         event.forEach((item) => {
           if (item.geometry.parameters && isNumber(item.uuid)) {
             copySelected.push(item);
           } else if (item.parent.type === "Mesh") {
-            copySelected.push(item.parent);
+            // copySelected.push(item.parent);
           }
         });
       } else if (event.length === 0) {
         copySelected = [];
       }
+
+      if (event.length === 1 && selected.length === 0) {
+        if (event[0].parent.type === "Mesh" && isNumber(event[0].parent.uuid)) {
+          copySelected = [event[0].parent];
+          setShowAddressModal(true);
+          setDefaultAddressModal(event[0].parent.address);
+        }
+      }
+
       setSelected(copySelected);
     }
   };
@@ -374,20 +411,24 @@ function App() {
   useEffect(() => {
     document.addEventListener("click", (e) => {
       if (e.type === "click") {
-        setContextMenu({ show: false });
+        if (e.target.tagName === "CANVAS") {
+          setContextMenu({ show: false });
+          setShowAddressModal(false);
+        }
       }
     });
   }, []);
 
-  // useEffect(() => {
-  //   if (toastInfoMessage) {
-  //     toast(toastInfoMessage, {
-  //       type: "info",
-  //       autoClose: false,
-  //       position: "bottom-left",
-  //     });
-  //   }
-  // }, [toastInfoMessage]);
+  useEffect(() => {
+    if (toastInfoMessage) {
+      toast(toastInfoMessage, {
+        type: "info",
+        autoClose: false,
+        position: "bottom-left",
+        theme: "light",
+      });
+    }
+  }, [toastInfoMessage]);
 
   useEffect(() => {
     if (contextMenuAction === "copyToLeft") {
@@ -397,6 +438,7 @@ function App() {
         setSelected: setSelected,
         sceneData: sceneData,
         step: step,
+        allObjects: allObjects,
       });
       setContextMenuAction(null);
     }
@@ -408,6 +450,7 @@ function App() {
         setSelected: setSelected,
         sceneData: sceneData,
         step: step,
+        allObjects: allObjects,
       });
       setContextMenuAction(null);
     }
@@ -422,13 +465,13 @@ function App() {
       setContextMenuAction(null);
     }
 
-    if (contextMenuAction === "moveToLeft") {
-      MoveElement(selected, "left", { setActiveMoveItemModal });
+    if (contextMenuAction && contextMenuAction.type === "moveToLeft") {
+      MoveElement(selected, "left", contextMenuAction.value);
       setContextMenuAction(null);
     }
 
-    if (contextMenuAction === "moveToRight") {
-      MoveElement(selected, "right", { setActiveMoveItemModal });
+    if (contextMenuAction && contextMenuAction.type === "moveToRight") {
+      MoveElement(selected, "right", contextMenuAction.value);
       setContextMenuAction(null);
     }
 
@@ -456,7 +499,26 @@ function App() {
       Aligment(selected, "right");
       setContextMenuAction(null);
     }
+
+    if (contextMenuAction === "changeAddresses") {
+      setChangeAddressModal(true);
+      setContextMenuAction(null);
+      setContextMenu({ show: false });
+    }
+    if (contextMenuAction === "rotateElements") {
+      setRotateElModal(selected);
+      setContextMenuAction(null);
+      setContextMenu({ show: false });
+    }
   }, [contextMenuAction]);
+
+  window.addEventListener("resize", onWindowResize, false);
+
+  function onWindowResize() {
+    const appContainer = document.querySelector(".App");
+    appContainer.style.width = window.innerWidth + "px";
+    appContainer.style.height = window.innerHeight + "px";
+  }
 
   document.onkeydown = checkKey;
   function checkKey(e) {
@@ -464,6 +526,25 @@ function App() {
     if (e.keyCode === 38) {
       moveItems("up", step);
     }
+
+    // COPY ELEMENTS:
+    if (e.keyCode === 67) {
+      if (e.ctrlKey) {
+        copyElements.current = selected;
+      }
+    }
+
+    // PASTE ELEMENTS:
+    if (e.keyCode === 86) {
+      if (e.ctrlKey) {
+        CopingGroupElements(copyElements.current, {
+          shopId: shopId,
+          setObjectOnCanvas: setObjectOnCanvas,
+          allObjects: allObjects,
+        });
+      }
+    }
+
     // SAVE OBJECTS:
     if (e.keyCode === 83) {
       e.preventDefault();
@@ -475,6 +556,7 @@ function App() {
         });
       }
     }
+
     // DELETE OBJECTS
     if (e.keyCode === 46) {
       deleteObject(selected, {
@@ -483,11 +565,11 @@ function App() {
         setObjectOnCanvas: setObjectOnCanvas,
         setSelected: setSelected,
       });
-    } else if (e.keyCode == "40") {
+    } else if (e.keyCode === 40) {
       moveItems("down", step);
-    } else if (e.keyCode == "37") {
+    } else if (e.keyCode === 37) {
       moveItems("left", step);
-    } else if (e.keyCode == "39") {
+    } else if (e.keyCode === 39) {
       moveItems("right", step);
     }
 
@@ -560,9 +642,33 @@ function App() {
     <div className="App">
       {editMode === "1" && (
         <>
+          <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
+          <LeftMenuComponent
+            leftMenuOpened={leftMenuOpened}
+            setLeftMenuOpened={setLeftMenuOpened}
+            setAddItemModalOpen={setAddItemModalOpen}
+            sceneData={sceneData}
+            setFilterModal={setFilterModal}
+            setDataType={setDataType}
+          />
+          <EditButton editMode={editMode} shopId={shopId} />
+        </>
+      )}
+
+      {editMode !== "0" && (
+        <Switcher3D
+          controlsRef={controlsRef}
+          view2D={view2D}
+          setView2D={setView2D}
+        />
+      )}
+
+      {editMode === "2" && (
+        <>
           {contextMenu.show ? (
             <ContextMenu
               style={{ top: contextMenu.posY, left: contextMenu.posX }}
+              selected={selected}
               selectedItems={selected.length}
               contextMenu={contextMenu}
               setContextMenu={setContextMenu}
@@ -581,21 +687,15 @@ function App() {
             setTransformControlsMode={setTransformControlsMode}
             transformControlsMode={transformControlsMode}
             activeItem={active}
-            setObjectOnCanvas={setObjectOnCanvas}
-            objectOnCanvas={objectOnCanvas}
-            setSelected={setSelected}
             itemEdited={itemEdited}
             setItemEdited={setItemEdited}
             rotate15degMode={rotate15degMode}
             setRotate15degMode={setRotate15degMode}
-            activeArray={activeArray}
             setLeftMenuOpened={setLeftMenuOpened}
             setAddItemModalOpen={setAddItemModalOpen}
-            setActiveMoveItemModal={setActiveMoveItemModal}
             stepModal={stepModal}
             setStepModal={setStepModal}
             step={step}
-            setStep={setStep}
             setShowGrid={setShowGrid}
             showGrid={showGrid}
           />
@@ -611,13 +711,47 @@ function App() {
           />
           <TopBar shopname={shopName} />
           <ToastContainer position="top-right" autoClose={2500} />
+
+          {showAddressModal ? (
+            <SetAddressModal
+              selected={selected}
+              setShowAddressModal={setShowAddressModal}
+              defaultValue={defaultAddressModal}
+              shopId={shopId}
+              step={step}
+            />
+          ) : (
+            ""
+          )}
+
+          {rotateElModal ? (
+            <RotateElements
+              selected={selected}
+              setRotateElModal={setRotateElModal}
+              shopId={shopId}
+              sceneData={sceneData}
+            />
+          ) : (
+            ""
+          )}
+
+          {changeAddressModal ? (
+            <ChangeAddressModal
+              setChangeAddressModal={setChangeAddressModal}
+              shopId={shopId}
+              setSelected={setSelected}
+              selected={selected}
+            />
+          ) : (
+            ""
+          )}
         </>
       )}
-
       <Canvas
         ref={canvasRef}
         orthographic={true}
         camera={{ position: [0, 100, 0], fov: 35, zoom: 50 }}
+        dpr={dpr}
       >
         <MapControls
           zoomSpeed={4}
@@ -627,8 +761,9 @@ function App() {
           enableRotate={!view2D}
           minZoom={10}
           zoom={50}
+          maxPolarAngle={Math.PI / 2}
         />
-        {active && selected.length === 1 && editMode === "1" && (
+        {active && selected.length === 1 && editMode === "2" && (
           <TransformControls
             space="local"
             showX={showX}
@@ -670,13 +805,13 @@ function App() {
         )}
         <TexturedPlane />
 
-        <ambientLight args={[0xffffff]} intensity={1} />
-        <pointLight intensity={4} position={[0, 10, 1]} />
+        <ambientLight args={[0xffffff]} intensity={1.5} />
+        <pointLight intensity={1} position={[0, 10, 1]} />
         <Test />
         {/* <GizmoViewport /> */}
-        {/* {DEV_MODE?<Stats />:''} */}
+        {/* <Stats /> */}
       </Canvas>
-      {editMode === "1" && (
+      {editMode === "2" && (
         <>
           <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />
           <RightMenu
@@ -690,6 +825,9 @@ function App() {
               setObjectOnCanvas={setObjectOnCanvas}
               setAddItemModalOpen={setAddItemModalOpen}
               controlsRef={controlsRef}
+              allObjects={allObjects}
+              catalogueRows={catalogueRows}
+              setCatalogueRows={setCatalogueRows}
             />
           )}
           {active && (
@@ -704,12 +842,6 @@ function App() {
             <FilterModal
               filterModal={filterModal}
               setFilterModal={setFilterModal}
-            />
-          )}
-          {activeMoveItemModal && (
-            <MoveElementModal
-              setActiveMoveItemModal={setActiveMoveItemModal}
-              activeMoveItemModal={activeMoveItemModal}
             />
           )}
         </>

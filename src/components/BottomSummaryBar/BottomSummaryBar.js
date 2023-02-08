@@ -1,6 +1,5 @@
 import React from "react";
 import "./BottomSummaryBar.scss";
-import * as THREE from "three";
 import { useState } from "react";
 import axios from "axios";
 import { API_URL } from "../../env";
@@ -13,7 +12,6 @@ export const BottomSummaryBar = (props) => {
 
   const { activeItem, setSelected, selected, sceneData } = props;
   const [colorpickerActive, setColorpickerActive] = useState(false);
-  const [color, setColor] = useState("#" + activeItem.color);
   const [comboboxOpened, setComboboxOpened] = useState(false);
   const [arrayOfElements, setArrayOfElements] = useState([]);
   const [copyArrayOfElements, setCopyArrayOfElements] = useState([]);
@@ -80,16 +78,6 @@ export const BottomSummaryBar = (props) => {
     setColorpickerActive(!colorpickerActive);
   };
 
-  const changeColorHandler = (event) => {
-    activeItem.material.color = new THREE.Color(
-      "rgb(" + event.rgb.r + ", " + event.rgb.g + ", " + event.rgb.b + ")"
-    );
-    activeItem.material.emissive = new THREE.Color(
-      "rgb(" + event.rgb.r + ", " + event.rgb.g + ", " + event.rgb.b + ")"
-    );
-    setColor(event.hex);
-  };
-
   const showAddressesHandler = (event) => {
     setComboboxOpened(true);
 
@@ -142,7 +130,6 @@ export const BottomSummaryBar = (props) => {
         headers,
       })
       .then((response) => {
-        // TO DO (IF CHILDREN TEXT THEN CHANGE TEXT!!!)
         let responseItems = response.data.items[0];
         activeItem.children[1].text = responseItems.address;
         activeItem.address = responseItems.address;

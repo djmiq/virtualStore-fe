@@ -41,7 +41,6 @@ export function SaveConfigToAPI(props) {
     })
     .then((response) => {
       if (response.status === 200) {
-        props.setItemEdited(false);
         toast("Zapisano pomyślnie", { type: "success" });
       } else {
         toast("Błąd zapisu", { type: "error" });

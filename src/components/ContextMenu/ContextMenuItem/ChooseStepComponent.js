@@ -1,6 +1,11 @@
+import React from "react";
 export const ChooseStepComponent = (props) => {
-  const { step, setStep, setContextMenuAction, setContextMenuActionValue } =
-    props;
+  const {
+    step,
+    setStep,
+    setContextMenuAction,
+    setContextMenuActionValue,
+  } = props;
 
   const buttonStyle = {
     cursor: "pointer",
