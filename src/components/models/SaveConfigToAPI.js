@@ -13,6 +13,10 @@ export function SaveConfigToAPI(props) {
   scene.children.forEach((child) => {
     if (child.type === "Group" && child.children.length > 0) {
       child.children.forEach((item) => {
+        let rotation = (item.rotation._z * 180) / Math.PI;
+        rotation =
+          rotation < 0 ? Math.round(rotation * -1) : Math.round(rotation);
+        console.log("Rotacja dla ", rotation);
         items.push({
           uniqueId: item.uuid,
           shapeId: item.userData.shapeId,

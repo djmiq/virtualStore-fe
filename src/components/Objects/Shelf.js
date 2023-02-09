@@ -12,9 +12,12 @@ export const Shelf = (props) => {
     shelfData,
     material,
   } = props;
+  function randomNumber() {
+    return Math.floor(Math.random() * 4) + 1;
+  }
 
   const texture = useTexture({
-    map: "/img/1.jpg",
+    map: `/img/${randomNumber()}.jpg`,
   });
 
   material.side = THREE.DoubleSide;

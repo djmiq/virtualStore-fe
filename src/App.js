@@ -322,7 +322,7 @@ function App() {
   }
 
   const setSelectedHandle = (event) => {
-    if (editMode === "2") {
+    if (editMode === "2" || editMode === "1" || editMode === "0") {
       let copySelected = [];
       if (event.length > 0) {
         event.forEach((item) => {
