@@ -83,12 +83,7 @@ export const Object = (props) => {
         ref={objectRef}
       >
         <primitive object={allObjects[props.shape]} attach={"geometry"} />
-        <meshPhongMaterial
-          wireframeLinecap="square"
-          emissive={"#" + props.color}
-          shininess={10}
-          color={"#" + props.color}
-        />
+        <meshPhongMaterial color={"#" + props.color} />
         <Edges />
         <Text
           textAlign="center"

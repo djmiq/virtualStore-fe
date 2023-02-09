@@ -278,15 +278,18 @@ function App() {
               );
               camera.position.copy(point);
               camera.lookAt(point.x, 0, -point.y);
-              if (Math.abs(mapRotation.current) === 0) {
-                camera.up.set(0, 1, 0);
-              } else if (mapRotation.current === 90) {
-                camera.up.set(-1, 0, 0);
-              } else if (Math.abs(mapRotation.current) === 180) {
-                camera.up.set(0, -1, 0);
-              } else if (mapRotation.current === -90) {
-                camera.up.set(1, 0, 0);
+              if (editMode === "0") {
+                if (Math.abs(mapRotation.current) === 0) {
+                  camera.up.set(0, 1, 0);
+                } else if (mapRotation.current === 90) {
+                  camera.up.set(-1, 0, 0);
+                } else if (Math.abs(mapRotation.current) === 180) {
+                  camera.up.set(0, -1, 0);
+                } else if (mapRotation.current === -90) {
+                  camera.up.set(1, 0, 0);
+                }
               }
+
               camera.updateProjectionMatrix();
               camera.updateMatrix();
               let zoom;
