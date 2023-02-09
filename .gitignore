@@ -22,3 +22,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 *.lock
+public/img/1.jpg
+public/img/2.jpg
+public/img/3.jpg
+public/img/4.jpg

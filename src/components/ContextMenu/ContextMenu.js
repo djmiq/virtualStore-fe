@@ -189,7 +189,7 @@ export const ContextMenu = (props) => {
         <ContextMenuItem
           icon={<TbRotate />}
           name="Odwróć zaznaczone elementy"
-          disabled={selectedItems > 1 ? false : true}
+          disabled={selectedItems > 0 ? false : true}
         />
       </div>
 

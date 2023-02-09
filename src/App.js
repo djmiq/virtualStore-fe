@@ -32,7 +32,7 @@ import { deleteObject } from "./components/models/DeleteObject";
 import { MoveElement } from "./components/models/MovingElements";
 import { Aligment } from "./components/models/Aligment";
 import { TopBar } from "./components/TopBar/TopBar";
-import { toast, ToastContainer } from "react-toastify";
+import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { isNumber } from "lodash";
 import { SaveConfigToAPI } from "./components/models/SaveConfigToAPI";
@@ -75,7 +75,6 @@ function App() {
   const [shopName, setShopName] = useState();
   const [step, setStep] = useState(1);
   const [showGrid, setShowGrid] = useState(false);
-  const [toastInfoMessage, setToastInfoMessage] = useState();
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [defaultAddressModal, setDefaultAddressModal] = useState();
   const [changeAddressModal, setChangeAddressModal] = useState(false);
@@ -83,7 +82,7 @@ function App() {
   const copyElements = useRef();
   const [allObjects, setAllObjects] = useState();
   const [rotateElModal, setRotateElModal] = useState();
-  const [dpr, setDpr] = useState(1.5);
+  const mapRotation = useRef();
 
   appRender.current++;
 
@@ -123,11 +122,18 @@ function App() {
         if (el.type === "Group") {
           let groupItems = el.children;
           groupItems.forEach((mesh) => {
-            mesh.material.wireframe = false;
+            if (mesh.material.wireframe) {
+              mesh.material.wireframe = false;
+            }
           });
         }
       });
     }
+    // console.log(state);
+    // console.log("Scene polycount:", state.gl.info.render.triangles);
+    // console.log("Active Drawcalls:", state.gl.info.render.calls);
+    // console.log("Textures in Memory", state.gl.info.memory.textures);
+    // console.log("Geometries in Memory", state.gl.info.memory.geometries);
     setSceneData(state.scene);
   };
 
@@ -171,9 +177,32 @@ function App() {
       let color;
 
       axios
-        .post(API_URL + "/VirtualStore/map", JSON.stringify(body), { headers })
+        .post(API_URL + "/VirtualStore/map", JSON.stringify(body), {
+          headers,
+        })
         .then((response) => {
           setShopName(response.data.shopName);
+
+          const groupedRotation = _.groupBy(
+            response.data.items,
+            (o, key) => o.rZ
+          );
+          const keys = Object.keys(groupedRotation);
+          let maxKeyLength = 0;
+          let maxKey;
+          keys.forEach((item) => {
+            if (groupedRotation[item].length > maxKeyLength) {
+              maxKeyLength = groupedRotation[item].length;
+              maxKey = groupedRotation[item];
+            }
+          });
+          const cameraRotation = Math.round(
+            THREE.MathUtils.radToDeg(
+              maxKey[0].rZ !== 0 ? maxKey[0].rZ : maxKey[0].rY
+            )
+          );
+          mapRotation.current = cameraRotation;
+
           response.data.items.forEach((item) => {
             // MIN X
             if (minX) {
@@ -249,6 +278,15 @@ function App() {
               );
               camera.position.copy(point);
               camera.lookAt(point.x, 0, -point.y);
+              if (Math.abs(mapRotation.current) === 0) {
+                camera.up.set(0, 1, 0);
+              } else if (mapRotation.current === 90) {
+                camera.up.set(-1, 0, 0);
+              } else if (Math.abs(mapRotation.current) === 180) {
+                camera.up.set(0, -1, 0);
+              } else if (mapRotation.current === -90) {
+                camera.up.set(1, 0, 0);
+              }
               camera.updateProjectionMatrix();
               camera.updateMatrix();
               let zoom;
@@ -337,7 +375,12 @@ function App() {
       }
 
       if (event.length === 1 && selected.length === 0) {
-        if (event[0].parent.type === "Mesh" && isNumber(event[0].parent.uuid)) {
+        if (
+          event[0].parent.type === "Mesh" &&
+          isNumber(event[0].parent.uuid) &&
+          event[0].geometry.type !== "PlaneGeometry"
+        ) {
+          console.log(event[0]);
           copySelected = [event[0].parent];
           setShowAddressModal(true);
           setDefaultAddressModal(event[0].parent.address);
@@ -418,17 +461,6 @@ function App() {
       }
     });
   }, []);
-
-  useEffect(() => {
-    if (toastInfoMessage) {
-      toast(toastInfoMessage, {
-        type: "info",
-        autoClose: false,
-        position: "bottom-left",
-        theme: "light",
-      });
-    }
-  }, [toastInfoMessage]);
 
   useEffect(() => {
     if (contextMenuAction === "copyToLeft") {
@@ -637,7 +669,7 @@ function App() {
     }
   };
 
-  // console.log('Render', appRender.current);
+  // console.log("Render", appRender.current);
   return (
     <div className="App">
       {editMode === "1" && (
@@ -751,7 +783,7 @@ function App() {
         ref={canvasRef}
         orthographic={true}
         camera={{ position: [0, 100, 0], fov: 35, zoom: 50 }}
-        dpr={dpr}
+        frameloop="demand"
       >
         <MapControls
           zoomSpeed={4}
@@ -804,12 +836,12 @@ function App() {
           ""
         )}
         <TexturedPlane />
-
         <ambientLight args={[0xffffff]} intensity={1.5} />
         <pointLight intensity={1} position={[0, 10, 1]} />
         <Test />
         {/* <GizmoViewport /> */}
-        {/* <Stats /> */}
+        console.log('to remove')
+        <Stats className="own-stats" />
       </Canvas>
       {editMode === "2" && (
         <>

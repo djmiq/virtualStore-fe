@@ -3,16 +3,11 @@ import * as THREE from "three";
 import { Text, Edges, useIntersect, useTexture } from "@react-three/drei";
 import { Shelf } from "./Shelf";
 import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
 
 export const Object = (props) => {
   const { shelfs, catalogueRows, allObjects } = props;
   const visible = useRef(false);
   const objectRef = useIntersect((isVisible) => (visible.current = isVisible));
-
-  // useFrame((state, delta) => {
-  //   console.log(objectRef);
-  // });
 
   let shelfList = [];
   let fontSize;
@@ -111,7 +106,7 @@ export const Object = (props) => {
         >
           {props.address}
         </Text>
-        {/* {shelfList} */}
+        {shelfList}
       </mesh>
     </>
   );

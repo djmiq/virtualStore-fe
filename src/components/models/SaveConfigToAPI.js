@@ -16,7 +16,6 @@ export function SaveConfigToAPI(props) {
         let rotation = (item.rotation._z * 180) / Math.PI;
         rotation =
           rotation < 0 ? Math.round(rotation * -1) : Math.round(rotation);
-        console.log("Rotacja dla ", rotation);
         items.push({
           uniqueId: item.uuid,
           shapeId: item.userData.shapeId,
@@ -31,6 +30,7 @@ export function SaveConfigToAPI(props) {
           rX: item.rotation._x,
           rY: item.rotation._y,
           rZ: item.rotation._z,
+          rotation: rotation,
         });
       });
     }
