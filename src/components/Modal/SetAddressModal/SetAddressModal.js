@@ -12,7 +12,6 @@ export const SetAddressModal = (props) => {
       shopId: shopId,
       items: items,
     };
-    console.log(body);
     const headers = {
       "Content-Type": "application/json",
     };
@@ -21,18 +20,22 @@ export const SetAddressModal = (props) => {
         headers,
       })
       .then((response) => {
-        const items = response.data.items;
-        items.forEach((item, key) => {
-          if (selected[key].uniqueId === item.uniqueId) {
-            console.log(selected[key].children[1]);
-            selected[key].children[1].text = item.address;
-            selected[key].address = item.address;
-            selected[key].userData.address = item.address;
-            selected[key].updateMatrix();
-          }
-        });
-        setShowAddressModal(false);
-        toast("Poprawnie zmieniono adres", { type: "success" });
+        console.log(response);
+        if (response.data.status.success) {
+          const items = response.data.items;
+          items.forEach((item, key) => {
+            if (selected[key].uniqueId === item.uniqueId) {
+              selected[key].children[1].text = item.address;
+              selected[key].address = item.address;
+              selected[key].userData.address = item.address;
+              selected[key].updateMatrix();
+            }
+          });
+          setShowAddressModal(false);
+          toast("Poprawnie zmieniono adres", { type: "success" });
+        } else {
+          toast(response.data.status.message, { type: "error" });
+        }
       });
   };
 

@@ -1,9 +1,16 @@
 import axios from "axios";
 import { API_URL } from "../../env";
 import { AddItemToCanvas } from "./AddItemToCanvas";
+import { SelectItems } from "./SelectItems";
 
 export const CopingGroupElements = (elements, props) => {
-  const { setObjectOnCanvas, allObjects } = props;
+  const {
+    setObjectOnCanvas,
+    allObjects,
+    sceneData,
+    setSelected,
+    setMapDataLoaded,
+  } = props;
 
   let minX = _.minBy(elements, function (o) {
     return o.position.x;
@@ -68,11 +75,13 @@ export const CopingGroupElements = (elements, props) => {
     "Content-Type": "application/json",
   };
 
+  // setMapDataLoaded(false);
   axios
     .post(API_URL + "/VirtualStore/newElement", JSON.stringify(body), {
       headers,
     })
     .then((response) => {
+      SelectItems(sceneData, response.data.items, setSelected);
       response.data.items.forEach((item) => {
         AddItemToCanvas({
           setObjectOnCanvas,
@@ -91,5 +100,6 @@ export const CopingGroupElements = (elements, props) => {
           allObjects: allObjects,
         });
       });
-    });
+    })
+    .then(() => setMapDataLoaded(true));
 };

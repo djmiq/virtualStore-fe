@@ -9,6 +9,7 @@ import {
   MapControls,
   Grid,
   Stats,
+  useTexture,
 } from "@react-three/drei";
 import { useEffect, useRef, useState } from "react";
 import { RightMenu } from "./components/RightMenu/RightMenu";
@@ -42,13 +43,15 @@ import { ChangeAddressModal } from "./components/Modal/ChangeAddressModal/Change
 import { EditButton } from "./components/EditButton";
 import { Switcher3D } from "./components/Switcher3D";
 import { RotateElements } from "./components/Modal/RotateElements/RotateElements";
+import { SaveMapToAPI } from "./components/models/SaveMapToAPI";
+import { LoaderComponent } from "./components/Modal/Loader/LoaderComponent";
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
   const [leftMenuOpened, setLeftMenuOpened] = useState(false);
-  const [backgroundImage, setBackgroundImage] = useState(null);
-  const [backgroundWidth, setBackgroundWidth] = useState(0);
-  const [backgroundHeight, setBackgroundHeight] = useState(0);
+  const [backgroundImage, setBackgroundImage] = useState();
+  const [backgroundWidth, setBackgroundWidth] = useState(500);
+  const [backgroundHeight, setBackgroundHeight] = useState(500);
   const [selected, setSelected] = useState([]);
   const [objectOnCanvas, setObjectOnCanvas] = useState([]);
   const [addItemModalOpen, setAddItemModalOpen] = useState(false);
@@ -93,26 +96,26 @@ function App() {
   const { selectedId } = useParams();
 
   function TexturedPlane() {
-    // const texture = useTexture("/img/mapa1.jpg");
+    const texture = useTexture(
+      backgroundImage ? backgroundImage : "/img/empty.jpg"
+    );
     const material = new THREE.MeshBasicMaterial({
       color: "white",
-      // map: texture,
+      map: texture,
     });
-    // const [refPlane] = usePlane(()=>({
-    //   mass: 10,
-    //   position: [0,0,0],
-    //   rotation: [-Math.PI/2, 0, 0],
-    //   type: 'Static'
-    // }))
-    // const material = new THREE.MeshBasicMaterial( { color: 'white'} );
     material.side = THREE.DoubleSide;
-    return (
-      <Plane
-        args={[(backgroundWidth / 100) * 1.03, (backgroundHeight / 100) * 1.03]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        material={material}
-      />
-    );
+
+    if (backgroundImage) {
+      return (
+        <Plane
+          args={[backgroundWidth / 50, backgroundHeight / 50]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={material}
+        />
+      );
+    } else {
+      return null;
+    }
   }
 
   const Test = () => {
@@ -130,10 +133,12 @@ function App() {
       });
     }
     // console.log(state);
-    // console.log("Scene polycount:", state.gl.info.render.triangles);
-    // console.log("Active Drawcalls:", state.gl.info.render.calls);
-    // console.log("Textures in Memory", state.gl.info.memory.textures);
-    // console.log("Geometries in Memory", state.gl.info.memory.geometries);
+
+    console.log("Scene polycount:", state.gl.info.render.triangles);
+    console.log("Active Drawcalls:", state.gl.info.render.calls);
+    console.log("Textures in Memory", state.gl.info.memory.textures);
+    console.log("Geometries in Memory", state.gl.info.memory.geometries);
+
     setSceneData(state.scene);
   };
 
@@ -182,6 +187,7 @@ function App() {
         })
         .then((response) => {
           setShopName(response.data.shopName);
+          setBackgroundImage(response.data.image);
 
           const groupedRotation = _.groupBy(
             response.data.items,
@@ -332,24 +338,13 @@ function App() {
 
   useEffect(() => {
     if (backgroundImage) {
-      let reader = new FileReader();
-      reader.readAsDataURL(backgroundImage);
-      reader.onload = (event) => {
-        let image = new Image();
-        image.src = event.target.result;
-        image.onload = function () {
-          setBackgroundHeight(this.height);
-          setBackgroundWidth(this.width);
-        };
+      // console.log(backgroundImage);
+      const image = document.createElement("img");
+      image.src = backgroundImage;
+      image.onload = function () {
+        setBackgroundWidth(image.width);
+        setBackgroundHeight(image.height);
       };
-    } else {
-      setBackgroundHeight(0);
-      setBackgroundWidth(0);
-    }
-
-    if (selected.length > 0) {
-      selected.forEach((item) => (item.material.wireframe = true));
-      setItemEdited(true);
     }
   }, [backgroundImage, selected]);
 
@@ -540,6 +535,7 @@ function App() {
       setContextMenuAction(null);
       setContextMenu({ show: false });
     }
+
     if (contextMenuAction === "rotateElements") {
       setRotateElModal(selected);
       setContextMenuAction(null);
@@ -576,6 +572,8 @@ function App() {
           shopId: shopId,
           setObjectOnCanvas: setObjectOnCanvas,
           allObjects: allObjects,
+          sceneData: sceneData,
+          setSelected: setSelected,
         });
       }
     }
@@ -589,6 +587,7 @@ function App() {
           sceneData: sceneData,
           setItemEdited: setItemEdited,
         });
+        SaveMapToAPI(sceneData.children, shopId);
       }
     }
 
@@ -675,6 +674,8 @@ function App() {
   // console.log("Render", appRender.current);
   return (
     <div className="App">
+      {!mapDataLoaded && <LoaderComponent />}
+
       {editMode === "1" && (
         <>
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
@@ -733,6 +734,7 @@ function App() {
             step={step}
             setShowGrid={setShowGrid}
             showGrid={showGrid}
+            setMapDataLoaded={setMapDataLoaded}
           />
 
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
@@ -786,7 +788,7 @@ function App() {
         ref={canvasRef}
         orthographic={true}
         camera={{ position: [0, 100, 0], fov: 35, zoom: 50 }}
-        frameloop="demand"
+        // frameloop="demand"
       >
         <MapControls
           zoomSpeed={4}
@@ -820,7 +822,6 @@ function App() {
               posX: e.pageX,
               posY: e.pageY,
             });
-            // active = e.object
           }}
         >
           {[...objectOnCanvas]}
@@ -843,7 +844,6 @@ function App() {
         <pointLight intensity={1} position={[0, 10, 1]} />
         <Test />
         {/* <GizmoViewport /> */}
-        console.log('to remove')
         <Stats className="own-stats" />
       </Canvas>
       {editMode === "2" && (
@@ -854,6 +854,7 @@ function App() {
             setRightMenuOpened={setRightMenuOpened}
             backgroundImage={backgroundImage}
             setBackgroundImage={setBackgroundImage}
+            shopId={shopId}
           />
           {addItemModalOpen && (
             <AddNewItemModal

@@ -101,7 +101,7 @@ export const Object = (props) => {
         >
           {props.address}
         </Text>
-        {shelfList}
+        {/* {shelfList} */}
       </mesh>
     </>
   );
