@@ -224,10 +224,15 @@ export const BottomSummaryBar = (props) => {
           {(activeItem.position.z + (minYGlobal / 100) * -1).toFixed(2)}m
         </div>
       </div>
-      {activeItem.geometry.parameters.width ? (
+      {activeItem.geometry.parameters ? (
         <div className="row">
           <div className="label">Szer.:</div>
-          <div className="input">{activeItem.geometry.parameters.width}m</div>
+          <div className="input">
+            {activeItem.geometry.parameters.width
+              ? activeItem.geometry.parameters.width
+              : ""}
+            m
+          </div>
         </div>
       ) : (
         ""
@@ -235,11 +240,21 @@ export const BottomSummaryBar = (props) => {
 
       <div className="row">
         <div className="label">Wys.:</div>
-        <div className="input">{activeItem.geometry.parameters.height}m</div>
+        <div className="input">
+          {activeItem.geometry.parameters
+            ? activeItem.geometry.parameters.height
+            : ""}
+          m
+        </div>
       </div>
       <div className="row separator">
         <div className="label">Gł.:</div>
-        <div className="input">{activeItem.geometry.parameters.depth}m</div>
+        <div className="input">
+          {activeItem.geometry.parameters
+            ? activeItem.geometry.parameters.depth
+            : ""}
+          m
+        </div>
       </div>
       <div className="row">
         <div className="label">Kolor</div>

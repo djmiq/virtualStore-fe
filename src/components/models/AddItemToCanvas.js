@@ -18,6 +18,12 @@ export const AddItemToCanvas = (props, sceneData) => {
       position={props.position}
       shelfs={props.shelfs}
       allObjects={props.allObjects}
+      editMode={props.editMode}
+      rotation={props.rotation}
+      x1={props.x1}
+      x2={props.x2}
+      y1={props.y1}
+      y2={props.y2}
     />,
   ]);
 };

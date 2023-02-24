@@ -1,16 +1,21 @@
-import React from "react";
+import React, { useState } from "react";
 import * as THREE from "three";
-import { Text, Edges, useIntersect, useTexture } from "@react-three/drei";
+import { Text, useIntersect, useTexture } from "@react-three/drei";
 import { Shelf } from "./Shelf";
 import { useRef } from "react";
+import { useThree } from "@react-three/fiber";
 
 export const Object = (props) => {
   const { shelfs, catalogueRows, allObjects } = props;
   const visible = useRef(false);
   const objectRef = useIntersect((isVisible) => (visible.current = isVisible));
+  const [shelfObjects, setShelfObjects] = useState({});
 
+  const state = useThree();
   let shelfList = [];
   let fontSize;
+
+  let zoom = state.camera.zoom;
 
   if (catalogueRows && catalogueRows.length > 0) {
     catalogueRows.forEach((item) => {
@@ -21,7 +26,8 @@ export const Object = (props) => {
       );
     });
   }
-  const texture = useTexture("/img/1.jpg");
+
+  const texture = useTexture("img/1.jpg");
   texture.encoding = THREE.sRGBEncoding;
   const material = new THREE.MeshStandardMaterial({
     map: texture,
@@ -30,7 +36,7 @@ export const Object = (props) => {
     shelfList.push(
       <Shelf
         depthObj={allObjects[props.shape].parameters.depth + 0.01}
-        widthObj={allObjects[props.shape].parameters.width}
+        widthObj={allObjects[props.shape].parameters.width + 0.05}
         heightObj={allObjects[props.shape].parameters.height}
         position={[0, 0, 0]}
         level={key}
@@ -38,29 +44,17 @@ export const Object = (props) => {
         numberShelf={shelfs.length}
         key={key}
         material={material}
+        visible={zoom > 230 ? true : false}
+        shelfObjects={shelfObjects}
+        setShelfObjects={setShelfObjects}
       />
     );
   });
 
-  function componentToHex(c) {
-    var hex = c.toString(16);
-    return hex.length === 1 ? "0" + hex : hex;
-  }
-
-  const colorRGB = componentToHex(props.color);
-
-  function setContrastTextColor(rgb) {
-    let sum = Math.round(
-      (parseInt(rgb[0]) * 299 +
-        parseInt(rgb[1]) * 587 +
-        parseInt(rgb[2]) * 114) /
-        1000
-    );
-    return sum < 127 ? "white" : "black";
-  }
-
   if (props.address && props.address.length === 8) {
     fontSize = 0.23;
+  } else if (props.address && props.address.length === 9) {
+    fontSize = 0.22;
   } else if (props.address && props.address.length === 11) {
     fontSize = 0.18;
   } else {
@@ -81,26 +75,28 @@ export const Object = (props) => {
         }}
         rotation={[props.rX, props.rY, props.rZ]}
         ref={objectRef}
+        // visible={zoom > 55 ? true : false}
       >
         <primitive object={allObjects[props.shape]} attach={"geometry"} />
         <meshPhongMaterial color={"#" + props.color} />
-        <Edges />
-        <Text
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          position={[
-            0,
-            allObjects[props.shape].parameters.height / 2 + 0.01,
-            0,
-          ]}
-          maxWidth={allObjects[props.shape].parameters.width - 0.1}
-          rotation={[-Math.PI / 2, 0, 0]}
-          fontSize={fontSize}
-          color={setContrastTextColor(colorRGB)}
-        >
-          {props.address}
-        </Text>
+        {
+          <Text
+            textAlign="center"
+            anchorX="center"
+            anchorY="middle"
+            position={[
+              0,
+              allObjects[props.shape].parameters.height / 2 + 0.01,
+              0,
+            ]}
+            maxWidth={allObjects[props.shape].parameters.width - 0.1}
+            rotation={[-Math.PI / 2, 0, 0]}
+            fontSize={fontSize}
+            color="black"
+          >
+            {props.address}
+          </Text>
+        }
         {/* {shelfList} */}
       </mesh>
     </>

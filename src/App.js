@@ -2,6 +2,7 @@ import React from "react";
 import "./App.scss";
 import * as THREE from "three";
 import { Canvas, useThree } from "@react-three/fiber";
+
 import {
   Plane,
   Select,
@@ -10,8 +11,9 @@ import {
   Grid,
   Stats,
   useTexture,
+  Text,
 } from "@react-three/drei";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 import { RightMenu } from "./components/RightMenu/RightMenu";
 import { RightMenuOpener } from "./components/RightMenu/RightMenuOpener";
 import { LeftMenuComponent } from "./components/LeftMenu/LeftMenuComponent";
@@ -33,7 +35,7 @@ import { deleteObject } from "./components/models/DeleteObject";
 import { MoveElement } from "./components/models/MovingElements";
 import { Aligment } from "./components/models/Aligment";
 import { TopBar } from "./components/TopBar/TopBar";
-import { ToastContainer } from "react-toastify";
+import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { isNumber } from "lodash";
 import { SaveConfigToAPI } from "./components/models/SaveConfigToAPI";
@@ -45,6 +47,8 @@ import { Switcher3D } from "./components/Switcher3D";
 import { RotateElements } from "./components/Modal/RotateElements/RotateElements";
 import { SaveMapToAPI } from "./components/models/SaveMapToAPI";
 import { LoaderComponent } from "./components/Modal/Loader/LoaderComponent";
+import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSalesman";
+import { ScaleBackgroundModal } from "./components/Modal/ScaleBackgroundModal/ScaleBackgroundModal";
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -85,6 +89,17 @@ function App() {
   const copyElements = useRef();
   const [allObjects, setAllObjects] = useState();
   const [rotateElModal, setRotateElModal] = useState();
+  const [blocks, setBlocks] = useState();
+  const [scaleBackgroundModal, setScaleBackgroundModal] = useState(false);
+  const [scaleBackground, setScaleBackground] = useState(1);
+  const [scaleBackgroundMode, setScaleBackgroundMode] = useState(false);
+  const [myZoom, setMyZoom] = useState(0);
+  const [showLoader, setShowLoader] = useState(false);
+  const zoom = useRef();
+  const [zones, setZones] = useState([]);
+
+  // console.log("dataScene:", controlsRef.current.object.zoom);
+
   const mapRotation = useRef();
 
   appRender.current++;
@@ -94,10 +109,12 @@ function App() {
   const arrayUids = uids.split(",");
   const { editMode } = useParams();
   const { selectedId } = useParams();
+  const { zoneId } = useParams();
 
   function TexturedPlane() {
+    const planeRef = useRef();
     const texture = useTexture(
-      backgroundImage ? backgroundImage : "/img/empty.jpg"
+      backgroundImage ? backgroundImage : "img/empty.jpg"
     );
     const material = new THREE.MeshBasicMaterial({
       color: "white",
@@ -107,18 +124,26 @@ function App() {
 
     if (backgroundImage) {
       return (
-        <Plane
-          args={[backgroundWidth / 50, backgroundHeight / 50]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          material={material}
-        />
+        <mesh
+          ref={planeRef}
+          position={[0, 0, 0]}
+          onClick={() => setScaleBackgroundModal(true)}
+          uuid={"background-img-own-123"}
+        >
+          <Plane
+            args={[backgroundWidth / 50, backgroundHeight / 50]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            material={material}
+            scale={scaleBackground}
+          />
+        </mesh>
       );
     } else {
       return null;
     }
   }
 
-  const Test = () => {
+  const Test = (scene) => {
     const state = useThree();
     if (selected.length === 0 && state.scene.children) {
       state.scene.children.forEach((el) => {
@@ -134,27 +159,40 @@ function App() {
     }
     // console.log(state);
 
-    console.log("Scene polycount:", state.gl.info.render.triangles);
-    console.log("Active Drawcalls:", state.gl.info.render.calls);
-    console.log("Textures in Memory", state.gl.info.memory.textures);
-    console.log("Geometries in Memory", state.gl.info.memory.geometries);
+    // console.log("Scene polycount:", state.gl.info.render.triangles);
+    // console.log("Active Drawcalls:", state.gl.info.render.calls);
+    // console.log("Textures in Memory", state.gl.info.memory.textures);
+    // console.log("Geometries in Memory", state.gl.info.memory.geometries);
 
     setSceneData(state.scene);
+    scene = state;
   };
 
   useEffect(() => {
     axios.get(API_URL + "/VirtualStore/getCatalogue").then((response) => {
-      const data = response.data.catalogueRows;
-      setCatalogueRows(response.data.catalogueRows);
-      let allObjects2 = {};
-      data.forEach((item) => {
-        allObjects2[item.name] = new THREE.BoxGeometry(
-          item.width / 100,
-          item.height / 100,
-          item.depth / 100
-        );
-      });
-      setAllObjects(allObjects2);
+      if (response.data.status.success) {
+        const data = response.data.catalogueRows;
+        setCatalogueRows(response.data.catalogueRows);
+        let allObjects2 = {};
+        data.forEach((item) => {
+          if (editMode === "2") {
+            allObjects2[item.name] = new THREE.BoxGeometry(
+              item.width / 100,
+              item.height / 100,
+              item.depth / 100
+            );
+          } else {
+            allObjects2[item.name] = new THREE.BoxGeometry(
+              item.width / 100 - 0.04,
+              item.height / 100 - 0.04,
+              item.depth / 100 - 0.04
+            );
+          }
+        });
+        setAllObjects(allObjects2);
+      } else {
+        toast(response.data.status.message, { type: "error" });
+      }
     });
   }, []);
 
@@ -162,7 +200,9 @@ function App() {
     let body;
     if (uids !== "0") {
       body = {
+        mapAlso: false,
         shopId: shopId,
+        zoneId: zoneId,
         uids: arrayUids,
       };
     } else {
@@ -186,85 +226,103 @@ function App() {
           headers,
         })
         .then((response) => {
-          setShopName(response.data.shopName);
-          setBackgroundImage(response.data.image);
+          console.log(response);
+          if (response.data.status.success) {
+            if (response.data.items) {
+              setShopName(response.data.shopName);
+              setBackgroundImage(response.data.image);
+              setScaleBackground(response.data.scale);
+              setBlocks(response.data.blocks);
+              setZones(response.data.zones);
+              if (response.data.items && response.data.items.length > 0) {
+                const groupedRotation = _.groupBy(
+                  response.data.items,
+                  (o, key) => o.rZ
+                );
+                const keys = Object.keys(groupedRotation);
+                let maxKeyLength = 0;
+                let maxKey;
+                keys.forEach((item) => {
+                  if (groupedRotation[item].length > maxKeyLength) {
+                    maxKeyLength = groupedRotation[item].length;
+                    maxKey = groupedRotation[item];
+                  }
+                });
+                const cameraRotation = Math.round(
+                  THREE.MathUtils.radToDeg(
+                    maxKey[0].rZ !== 0 ? maxKey[0].rZ : maxKey[0].rY
+                  )
+                );
+                mapRotation.current = cameraRotation;
 
-          const groupedRotation = _.groupBy(
-            response.data.items,
-            (o, key) => o.rZ
-          );
-          const keys = Object.keys(groupedRotation);
-          let maxKeyLength = 0;
-          let maxKey;
-          keys.forEach((item) => {
-            if (groupedRotation[item].length > maxKeyLength) {
-              maxKeyLength = groupedRotation[item].length;
-              maxKey = groupedRotation[item];
-            }
-          });
-          const cameraRotation = Math.round(
-            THREE.MathUtils.radToDeg(
-              maxKey[0].rZ !== 0 ? maxKey[0].rZ : maxKey[0].rY
-            )
-          );
-          mapRotation.current = cameraRotation;
+                response.data.items.forEach((item) => {
+                  // MIN X
+                  if (minX) {
+                    if (minX > item.x) {
+                      minX = item.x;
+                    }
+                  } else {
+                    minX = item.x;
+                  }
+                  // MAX X
+                  if (maxX) {
+                    if (maxX < item.x) {
+                      maxX = item.x;
+                    }
+                  } else {
+                    maxX = item.x;
+                  }
+                  // MIN Y
+                  if (minY) {
+                    if (minY > item.y) {
+                      minY = item.y;
+                    }
+                  } else {
+                    minY = item.y;
+                  }
+                  // MAX Y
+                  if (maxY) {
+                    if (maxY < item.y) {
+                      maxY = item.y;
+                    }
+                  } else {
+                    maxY = item.y;
+                  }
+                  if (Number(selectedId) === item.uniqueId) {
+                    color = "000000";
+                  } else {
+                    color = item.color;
+                  }
 
-          response.data.items.forEach((item) => {
-            // MIN X
-            if (minX) {
-              if (minX > item.x) {
-                minX = item.x;
+                  AddItemToCanvas({
+                    setObjectOnCanvas,
+                    key: item.uniqueId,
+                    rX: item.rX,
+                    rY: item.rY,
+                    rZ: item.rZ,
+                    uniqueId: item.uniqueId,
+                    shapeId: item.shapeId,
+                    address: item.address,
+                    department: item.department,
+                    shape: item.objectName,
+                    color: color,
+                    position: [item.x / 100, item.h / 100 / 2, item.y / 100],
+                    shelfs: item.shelfs,
+                    allObjects: allObjects,
+                    editMode: editMode,
+                    rotation: item.rotation,
+                    controlsRef: controlsRef.current,
+                    x1: item.x1_frame,
+                    x2: item.x2_frame,
+                    y1: item.y1_frame,
+                    y2: item.y2_frame,
+                  });
+                });
               }
-            } else {
-              minX = item.x;
             }
-            // MAX X
-            if (maxX) {
-              if (maxX < item.x) {
-                maxX = item.x;
-              }
-            } else {
-              maxX = item.x;
-            }
-            // MIN Y
-            if (minY) {
-              if (minY > item.y) {
-                minY = item.y;
-              }
-            } else {
-              minY = item.y;
-            }
-            // MAX Y
-            if (maxY) {
-              if (maxY < item.y) {
-                maxY = item.y;
-              }
-            } else {
-              maxY = item.y;
-            }
-            if (Number(selectedId) === item.uniqueId) {
-              color = "000000";
-            } else {
-              color = item.color;
-            }
-
-            AddItemToCanvas({
-              setObjectOnCanvas,
-              key: item.uniqueId,
-              rX: item.rX,
-              rY: item.rY,
-              rZ: item.rZ,
-              uniqueId: item.uniqueId,
-              shapeId: item.shapeId,
-              address: item.address,
-              department: item.department,
-              shape: item.objectName,
-              color: color,
-              position: [item.x / 100, item.h / 100 / 2, item.y / 100],
-              shelfs: item.shelfs,
-              allObjects: allObjects,
-            });
-          });
+          } else {
+            toast(response.data.status.message);
+          }
         })
         .then(() => {
           if (controlsRef) {
@@ -298,17 +356,17 @@ function App() {
 
               camera.updateProjectionMatrix();
               camera.updateMatrix();
-              let zoom;
-              zoom = Math.min(
+              zoom.current = Math.min(
                 (camera.left * 2) / (maxX - minY),
                 (camera.top * 2) / (maxY - minY)
               );
-              if (zoom < 0) {
-                zoom = zoom * 90 * -1;
+              if (zoom.current < 0) {
+                zoom.current = zoom.current * 90 * -1;
               } else {
-                zoom = 100;
+                zoom.current = 100;
               }
-              camera.zoom = zoom;
+              setMyZoom(zoom.current);
+              camera.zoom = zoom.current;
               controlsRef.current.target.copy(point2);
               controlsRef.current.update();
               setMapDataLoaded(true);
@@ -338,7 +396,6 @@ function App() {
 
   useEffect(() => {
     if (backgroundImage) {
-      // console.log(backgroundImage);
       const image = document.createElement("img");
       image.src = backgroundImage;
       image.onload = function () {
@@ -360,12 +417,15 @@ function App() {
   const setSelectedHandle = (event) => {
     if (editMode === "2" || editMode === "1" || editMode === "0") {
       let copySelected = [];
+      let uuidSelected = [];
       if (event.length > 0) {
         event.forEach((item) => {
-          if (item.geometry.parameters && isNumber(item.uuid)) {
+          if (item.geometry.parameters && isNumber(item.uuid) && item.visible) {
+            if (item.material) {
+              item.material.wireframe = true;
+            }
             copySelected.push(item);
-          } else if (item.parent.type === "Mesh") {
-            // copySelected.push(item.parent);
+            uuidSelected.push(item.uniqueId);
           }
         });
       } else if (event.length === 0) {
@@ -374,18 +434,23 @@ function App() {
 
       if (event.length === 1 && selected.length === 0) {
         if (
+          event[0].parent &&
           event[0].parent.type === "Mesh" &&
           isNumber(event[0].parent.uuid) &&
-          event[0].geometry.type !== "PlaneGeometry"
+          event[0].geometry.type !== "PlaneGeometry" &&
+          event[0].visible &&
+          event[0].parent.visible
         ) {
-          console.log(event[0]);
+          if (event[0].parent.material && event[0].parent.visible) {
+            event[0].parent.material.wireframe = true;
+          }
           copySelected = [event[0].parent];
           setShowAddressModal(true);
           setDefaultAddressModal(event[0].parent.address);
         }
       }
-
       setSelected(copySelected);
+      // console.log(uuidSelected.join(","));
     }
   };
 
@@ -459,7 +524,6 @@ function App() {
       }
     });
   }, []);
-
   useEffect(() => {
     if (contextMenuAction === "copyToLeft") {
       copyElementToLeft(...selected, {
@@ -586,8 +650,11 @@ function App() {
           shopId: shopId,
           sceneData: sceneData,
           setItemEdited: setItemEdited,
+          setMapDataLoaded: setMapDataLoaded,
         });
-        SaveMapToAPI(sceneData.children, shopId);
+        SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
+          setMapDataLoaded: setMapDataLoaded,
+        });
       }
     }
 
@@ -671,6 +738,12 @@ function App() {
     }
   };
 
+  const wheelHandler = () => {
+    if (controlsRef.current) {
+      setMyZoom(controlsRef.current.object.zoom);
+    }
+  };
+
   // console.log("Render", appRender.current);
   return (
     <div className="App">
@@ -692,11 +765,14 @@ function App() {
       )}
 
       {editMode !== "0" && (
-        <Switcher3D
-          controlsRef={controlsRef}
-          view2D={view2D}
-          setView2D={setView2D}
-        />
+        <>
+          <Switcher3D
+            controlsRef={controlsRef}
+            view2D={view2D}
+            setView2D={setView2D}
+          />
+          <TopBar shopname={shopName} zones={zones} />
+        </>
       )}
 
       {editMode === "2" && (
@@ -704,10 +780,8 @@ function App() {
           {contextMenu.show ? (
             <ContextMenu
               style={{ top: contextMenu.posY, left: contextMenu.posX }}
-              selected={selected}
               selectedItems={selected.length}
               contextMenu={contextMenu}
-              setContextMenu={setContextMenu}
               setContextMenuAction={setContextMenuAction}
               step={step}
               setStep={setStep}
@@ -734,7 +808,11 @@ function App() {
             step={step}
             setShowGrid={setShowGrid}
             showGrid={showGrid}
-            setMapDataLoaded={setMapDataLoaded}
+            setShowLoader={setShowLoader}
+            scaleBackgroundMode={scaleBackgroundMode}
+            setScaleBackgroundMode={setScaleBackgroundMode}
+            setBackgroundImage={setBackgroundImage}
+            setScaleBackground={setScaleBackground}
           />
 
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
@@ -746,7 +824,7 @@ function App() {
             setFilterModal={setFilterModal}
             setDataType={setDataType}
           />
-          <TopBar shopname={shopName} />
+
           <ToastContainer position="top-right" autoClose={2500} />
 
           {showAddressModal ? (
@@ -784,68 +862,116 @@ function App() {
           )}
         </>
       )}
-      <Canvas
-        ref={canvasRef}
-        orthographic={true}
-        camera={{ position: [0, 100, 0], fov: 35, zoom: 50 }}
-        // frameloop="demand"
-      >
-        <MapControls
-          zoomSpeed={4}
-          makeDefault
-          ref={controlsRef}
-          enableDamping={false}
-          enableRotate={!view2D}
-          minZoom={10}
-          zoom={50}
-          maxPolarAngle={Math.PI / 2}
-        />
-        {active && selected.length === 1 && editMode === "2" && (
-          <TransformControls
-            space="local"
-            showX={showX}
-            showY={showY}
-            showZ={showZ}
-            object={active}
-            mode={transformControlsMode}
-            rotationSnap={(snapRotateNumber * Math.PI) / 180}
-            translationSnap={0.01}
-          />
-        )}
-        <Select
-          multiple
-          box
-          onChange={(event) => setSelectedHandle(event)}
-          onContextMenu={(e) => {
-            setContextMenu({
-              show: true,
-              posX: e.pageX,
-              posY: e.pageY,
-            });
-          }}
+      <Suspense fallback={<span>loading...</span>}>
+        <Canvas
+          ref={canvasRef}
+          orthographic={true}
+          camera={{ position: [0, 100, 0], fov: 35, zoom: 50 }}
+          onWheel={() => wheelHandler()}
+          // frameloop="demand"
         >
-          {[...objectOnCanvas]}
-        </Select>
-        {showGrid ? (
-          <Grid
-            position={[0, 0, 0]}
-            gridSize={[100, 100]}
-            cellSize={1}
-            sectionSize={1}
-            sectionColor="#eee"
-            sectionThickness={1}
-            infiniteGrid={true}
+          <MapControls
+            zoomSpeed={4}
+            makeDefault
+            ref={controlsRef}
+            enableDamping={false}
+            enableRotate={!view2D}
+            minZoom={10}
+            zoom={50}
+            maxPolarAngle={Math.PI / 2}
           />
-        ) : (
-          ""
-        )}
-        <TexturedPlane />
-        <ambientLight args={[0xffffff]} intensity={1.5} />
-        <pointLight intensity={1} position={[0, 10, 1]} />
-        <Test />
-        {/* <GizmoViewport /> */}
-        <Stats className="own-stats" />
-      </Canvas>
+          {active && selected.length === 1 && editMode === "2" && (
+            <TransformControls
+              space="local"
+              showX={showX}
+              showY={showY}
+              showZ={showZ}
+              object={active}
+              mode={transformControlsMode}
+              rotationSnap={(snapRotateNumber * Math.PI) / 180}
+              translationSnap={0.01}
+            />
+          )}
+
+          <Select
+            multiple
+            box
+            onChange={(event) => setSelectedHandle(event)}
+            onContextMenu={(e) => {
+              setContextMenu({
+                show: true,
+                posX: e.pageX,
+                posY: e.pageY,
+              });
+            }}
+          >
+            {[...objectOnCanvas]}
+          </Select>
+
+          <TexturedPlane />
+          {showGrid ? (
+            <Grid
+              position={[0, 0, 0]}
+              gridSize={[100, 100]}
+              cellSize={1}
+              sectionSize={1}
+              sectionColor="#eee"
+              sectionThickness={1}
+              infiniteGrid={true}
+            />
+          ) : (
+            ""
+          )}
+
+          <ambientLight args={[0xffffff]} intensity={2} />
+          <pointLight
+            args={[0xffffff]}
+            intensity={2}
+            position={[-10, 10, -10]}
+          />
+          <Test />
+          {/* <GizmoViewport /> */}
+          {/* <Stats className="own-stats" /> */}
+          <TravelingSalesman
+            sceneData={sceneData}
+            itemUUID={[5404, 5482, 5391, 5384]}
+            startPos={[-15, -30]}
+          />
+
+          {blocks &&
+            blocks.length > 0 &&
+            blocks.map((item, key) => (
+              <mesh
+                // visible={myZoom < 55 ? true : false}
+                position={[item.x / 100 + item.w / 100 / 2, 0.01, item.y / 100]}
+                key={key}
+              >
+                <Plane
+                  args={[item.w / 100, item.h / 100 / 2]}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  onClick={(e) => console.log(e.object)}
+                  userData={{ address: item.address }}
+                  material-color={"#" + item.color}
+                >
+                  <meshPhongMaterial color={"#" + item.color} />
+                </Plane>
+
+                <Text
+                  textAlign="center"
+                  anchorX="center"
+                  anchorY="middle"
+                  position={[0, 0.01, 0]}
+                  maxWidth={item.w / 100 - 0.1}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  fontSize={0.5}
+                  color="black"
+                >
+                  {item.address}
+                </Text>
+              </mesh>
+            ))}
+        </Canvas>
+      </Suspense>
       {editMode === "2" && (
         <>
           <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />
@@ -855,6 +981,7 @@ function App() {
             backgroundImage={backgroundImage}
             setBackgroundImage={setBackgroundImage}
             shopId={shopId}
+            scaleBackground={scaleBackground}
           />
           {addItemModalOpen && (
             <AddNewItemModal
@@ -878,6 +1005,14 @@ function App() {
             <FilterModal
               filterModal={filterModal}
               setFilterModal={setFilterModal}
+            />
+          )}
+
+          {scaleBackgroundModal && scaleBackgroundMode && (
+            <ScaleBackgroundModal
+              setScaleBackgroundModal={setScaleBackgroundModal}
+              scaleBackground={scaleBackground}
+              setScaleBackground={setScaleBackground}
             />
           )}
         </>

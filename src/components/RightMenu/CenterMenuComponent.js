@@ -21,7 +21,6 @@ export const CenterMenuComponent = (props) => {
         headers,
       })
       .then((response) => {
-        console.log(response);
         const imgUrl = URL.createObjectURL(response.data);
         setBackgroundImage(imgUrl);
       });
@@ -33,7 +32,6 @@ export const CenterMenuComponent = (props) => {
       image: null,
       scale: 1,
     };
-    console.log(body);
     axios
       .post(API_URL + "/VirtualStore/postBackground", body)
       .then((response) => {

@@ -1,17 +1,9 @@
 import React from "react";
+import "./ChooseStepComponent.scss";
+
 export const ChooseStepComponent = (props) => {
   const { step, setStep, setContextMenuAction, setContextMenuActionValue } =
     props;
-
-  const buttonStyle = {
-    cursor: "pointer",
-    backgroundColor: "grey",
-  };
-
-  const enableStyle = {
-    backgroundColor: "white",
-    cursor: "pointer",
-  };
 
   const copyHandler = (step) => {
     setStep(step);
@@ -21,26 +13,26 @@ export const ChooseStepComponent = (props) => {
   return (
     <div>
       <button
-        style={step === -2 ? enableStyle : buttonStyle}
+        className={`${step === -2 ? "enable-style" : "button-style"}`}
         onClick={() => copyHandler(-2)}
       >
         -2
       </button>
       <button
-        style={step === -1 ? enableStyle : buttonStyle}
+        className={`${step === -1 ? "enable-style" : "button-style"}`}
         onClick={() => copyHandler(-1)}
       >
         -1
       </button>
       <button
-        style={step === 1 ? enableStyle : buttonStyle}
+        className={`${step === 1 ? "enable-style" : "button-style"}`}
         onClick={() => copyHandler(1)}
       >
         +1
       </button>
 
       <button
-        style={step === 2 ? enableStyle : buttonStyle}
+        className={`${step === 2 ? "enable-style" : "button-style"}`}
         onClick={() => copyHandler(2)}
       >
         +2

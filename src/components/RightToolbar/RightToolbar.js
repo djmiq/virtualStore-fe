@@ -1,14 +1,16 @@
 import React from "react";
 import "./RightToolbar.scss";
-import { BiMove, BiCrop, BiSave, BiRuler } from "react-icons/bi";
+import { BiMove, BiCrop, BiSave, BiSpreadsheet } from "react-icons/bi";
 import { TbRotate, TbRotate2 } from "react-icons/tb";
-import { BsBadge3D } from "react-icons/bs";
-import { MdAddCircleOutline } from "react-icons/md";
+import { MdAddCircleOutline, MdZoomOutMap } from "react-icons/md";
 import { BiSelection } from "react-icons/bi";
 import { useParams } from "react-router-dom";
 import { SaveConfigToAPI } from "../models/SaveConfigToAPI";
 import "react-tooltip/dist/react-tooltip.css";
 import { Tooltip as ReactTooltip } from "react-tooltip";
+import axios from "axios";
+import { API_URL } from "../../env";
+import { toast } from "react-toastify";
 
 export const RightToolbar = (props) => {
   const {
@@ -18,13 +20,14 @@ export const RightToolbar = (props) => {
     transformControlsMode,
     sceneData,
     activeItem,
-    view2D,
-    setView2D,
-    controlsRef,
     rotate15degMode,
     setRotate15degMode,
     setAddItemModalOpen,
     setLeftMenuOpened,
+    scaleBackgroundMode,
+    setScaleBackgroundMode,
+    setBackgroundImage,
+    setScaleBackground,
   } = props;
 
   let { shopId } = useParams();
@@ -34,21 +37,50 @@ export const RightToolbar = (props) => {
     setLeftMenuOpened(false);
   };
 
+  const getMapData = () => {
+    const body = {
+      mapAlso: true,
+      shopId: shopId,
+    };
+    let headers = {
+      "Content-Type": "application/json",
+    };
+    axios
+      .post(API_URL + "/VirtualStore/map", JSON.stringify(body), { headers })
+      .then((response) => {
+        if (response.data.status.success) {
+          setBackgroundImage(response.data.image);
+          setScaleBackground(response.data.scale);
+        } else {
+          toast(response.data.status.message, { type: "error" });
+        }
+      });
+  };
+
   return (
     <div className="top-menu-container">
       <div
-        className={`item separator ${showGrid ? "active" : "disabled"}`}
+        className={`item  ${showGrid ? "active" : "disabled"}`}
         onClick={() => setShowGrid(!showGrid)}
         id="grid-icon"
       >
         <BiSelection />
       </div>
       <div
-        className={`item separator active`}
-        onClick={() => null}
-        id="ruler-icon"
+        className={`item disabled`}
+        onClick={() => getMapData()}
+        id="map-icon"
       >
-        <BiRuler />
+        <BiSpreadsheet />
+      </div>
+      <div
+        className={`item separator ${
+          scaleBackgroundMode ? "active" : "disabled"
+        }`}
+        onClick={() => setScaleBackgroundMode(!scaleBackgroundMode)}
+        id="scale-map-icon"
+      >
+        <MdZoomOutMap />
       </div>
       <div
         className={`item ${
@@ -144,6 +176,18 @@ export const RightToolbar = (props) => {
           place="left"
           html="<b>Zapisz</b><i> <br> Wybierz, jeżeli chcesz zapisać zmiany.<br>
           Możesz użyć także skrótu <strong>CTRL + S</strong> aby zapisać.</i>"
+        />
+        <ReactTooltip
+          anchorId="scale-map-icon"
+          place="left"
+          html="<b>Skalowanie mapy</b><i> <br> Wybierz, jeżeli chcesz przeskalować mapę.<br>
+          Po aktywacji kliknij na mapę, aby ustawić skalę.</i>"
+        />
+        <ReactTooltip
+          anchorId="map-icon"
+          place="left"
+          html="<b>Włącz plan sklepu</b><i> <br> Wybierz, jeżeli chcesz wyświetlić plan sklepu.<br>
+          Mapa wyświetli się w tle.</i>"
         />
       </div>
     </div>

@@ -2,7 +2,7 @@ import React from "react";
 import "./AddNewItemModal.scss";
 import { API_URL } from "../../../env";
 import axios from "axios";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { AddItemToCanvas } from "../../models/AddItemToCanvas";
 import { useParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -14,8 +14,8 @@ export const AddNewItemModal = (props) => {
   let posX;
   let posY;
   if (
-    controlsRef.current.target.x !== NaN &&
-    controlsRef.current.target.z !== NaN
+    !isNaN(controlsRef.current.target.x) &&
+    !isNaN(controlsRef.current.target.z)
   ) {
     posX = Number(controlsRef.current.target.x * 100).toFixed(0);
     posY = Number(controlsRef.current.target.z * 100).toFixed(0);

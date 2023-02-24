@@ -19,18 +19,15 @@ import {
 import { useEffect, useRef } from "react";
 import { ChooseStepComponent } from "./ContextMenuItem/ChooseStepComponent";
 import { MoveElementsComponent } from "./ContextMenuItem/MoveElementsComponent";
-import { SetAddresses } from "../models/SetAddresses";
 
 export const ContextMenu = (props) => {
   const {
     style,
     selectedItems,
     setContextMenuAction,
-    setContextMenu,
     contextMenu,
     step,
     setStep,
-    selected,
   } = props;
   const menuRef = useRef();
 

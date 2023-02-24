@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, version } from "react";
+import { useState } from "react";
 import { BsArrowLeftShort, BsArrowRightShort } from "react-icons/bs";
 
 export const MoveElementsComponent = (props) => {
@@ -15,6 +15,15 @@ export const MoveElementsComponent = (props) => {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
+    margin: "0 2px",
+    border: "0",
+    borderRadius: "3px",
+  };
+
+  const MoveElementsValue = {
+    borderRadius: "3px",
+    margin: "0 2px",
+    border: 0,
   };
 
   const rightClickHandle = () => {
@@ -36,10 +45,7 @@ export const MoveElementsComponent = (props) => {
       <button style={MoveElementsButtonStyle} onClick={() => leftClickHandle()}>
         <BsArrowLeftShort style={MoveElementsIconsStyle} />
       </button>
-      <button
-        className="moveElementsValue"
-        onClick={() => moveElements(moveValue)}
-      >
+      <button style={MoveElementsValue} onClick={() => moveElements(moveValue)}>
         {moveValue}cm
       </button>
       <button

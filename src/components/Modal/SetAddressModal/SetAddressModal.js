@@ -20,7 +20,6 @@ export const SetAddressModal = (props) => {
         headers,
       })
       .then((response) => {
-        console.log(response);
         if (response.data.status.success) {
           const items = response.data.items;
           items.forEach((item, key) => {

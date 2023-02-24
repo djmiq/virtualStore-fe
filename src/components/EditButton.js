@@ -1,8 +1,10 @@
 import { FiEdit } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 export const EditButton = (props) => {
   const { shopId } = props;
+  const { zoneId, uids, selectedId } = useParams();
+
   const navigate = useNavigate();
 
   const editButtonStyle = {
@@ -16,7 +18,8 @@ export const EditButton = (props) => {
   };
 
   const changeMode = () => {
-    navigate(`/2/${shopId}/0/0`);
+    navigate(`/2/${shopId}/${zoneId}/${uids}/${selectedId}`);
+    navigate(0);
   };
 
   return (
