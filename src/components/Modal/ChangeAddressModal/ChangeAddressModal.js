@@ -21,12 +21,14 @@ export const ChangeAddressModal = (props) => {
       .then((response) => {
         const items = response.data.items;
         items.forEach((item, key) => {
-          if (selected[key].uniqueId === item.uniqueId) {
-            selected[key].children[1].text = item.address;
-            selected[key].address = item.address;
-            selected[key].userData.address = item.address;
-            selected[key].updateMatrix();
-          }
+          selected.forEach((selectedItem) => {
+            if (selectedItem.uniqueId === item.uniqueId) {
+              selectedItem.children[0].text = item.address;
+              selectedItem.address = item.address;
+              selectedItem.userData.address = item.address;
+              selectedItem.updateMatrix();
+            }
+          });
         });
         setChangeAddressModal(false);
         setSelected([]);

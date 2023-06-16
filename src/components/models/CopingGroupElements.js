@@ -10,6 +10,7 @@ export const CopingGroupElements = (elements, props) => {
     sceneData,
     setSelected,
     setMapDataLoaded,
+    setPastedElements,
   } = props;
 
   let minX = _.minBy(elements, function (o) {
@@ -76,12 +77,12 @@ export const CopingGroupElements = (elements, props) => {
   };
 
   // setMapDataLoaded(false);
+  setSelected([]);
   axios
     .post(API_URL + "/VirtualStore/newElement", JSON.stringify(body), {
       headers,
     })
     .then((response) => {
-      SelectItems(sceneData, response.data.items, setSelected);
       response.data.items.forEach((item) => {
         AddItemToCanvas({
           setObjectOnCanvas,
@@ -98,8 +99,13 @@ export const CopingGroupElements = (elements, props) => {
           position: [item.x / 100, item.h / 100 / 2, item.y / 100],
           shelfs: item.shelfs,
           allObjects: allObjects,
+          attributes: item.attributes,
         });
       });
+      setTimeout(() => {
+        SelectItems(sceneData, response.data.items, setSelected);
+        setPastedElements(response.data.items);
+      }, 100);
     })
     .then(() => setMapDataLoaded(true));
 };

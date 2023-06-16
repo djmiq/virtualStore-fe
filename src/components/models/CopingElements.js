@@ -62,6 +62,7 @@ export const newCopiedElement = (
           position: [item.x / 100, item.h / 100 / 2, item.y / 100],
           shelfs: item.shelfs,
           allObjects: allObjects,
+          attributes: item.attributes,
         });
 
         setTimeout(() => {

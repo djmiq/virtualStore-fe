@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import "./App.scss";
 import * as THREE from "three";
 import { Canvas, useThree } from "@react-three/fiber";
@@ -9,9 +9,9 @@ import {
   TransformControls,
   MapControls,
   Grid,
-  Stats,
   useTexture,
-  Text,
+  Stats,
+  Line,
 } from "@react-three/drei";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { RightMenu } from "./components/RightMenu/RightMenu";
@@ -47,8 +47,40 @@ import { Switcher3D } from "./components/Switcher3D";
 import { RotateElements } from "./components/Modal/RotateElements/RotateElements";
 import { SaveMapToAPI } from "./components/models/SaveMapToAPI";
 import { LoaderComponent } from "./components/Modal/Loader/LoaderComponent";
-import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSalesman";
+// import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSalesman";
 import { ScaleBackgroundModal } from "./components/Modal/ScaleBackgroundModal/ScaleBackgroundModal";
+import { SplitModal } from "./components/Modal/SplitModal/SplitModal";
+import { RightAdvancedMenu } from "./components/RightAdvancedMenu/RightAdvancedMenu";
+import { HelpModal } from "./components/Modal/HelpModal/HelpModal";
+
+// function Instances({ count = 50000, temp = new THREE.Object3D() }) {
+//   const ref = useRef();
+//   useEffect(() => {
+//     // Ustawienie pozycji
+//     for (let i = 0; i < count; i++) {
+//       temp.position.set(Math.random() * 500, 2, Math.random() * 500);
+//       temp.updateMatrix();
+//       ref.current.setMatrixAt(i, temp.matrix);
+//     }
+//     // Aktualizacja instancji
+//     ref.current.instanceMatrix.needsUpdate = true;
+//   }, []);
+//   return (
+//     <instancedMesh ref={ref} args={[null, null, count]} uuid={"1234"}>
+//       <boxGeometry />
+//       <meshPhongMaterial color={"red"} />
+//       <Line
+//         color="black"
+//         lineWidth={1}
+//         opacity={0.5}
+//         points={[
+//           [-1 / 2 + 0.01, -1 / 2, 1 / 2 + 0.0005],
+//           [1 / 2 - 0.01, -1 / 2, 1 / 2 + 0.0005],
+//         ]}
+//       />
+//     </instancedMesh>
+//   );
+// }
 
 function App() {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -85,6 +117,7 @@ function App() {
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [defaultAddressModal, setDefaultAddressModal] = useState();
   const [changeAddressModal, setChangeAddressModal] = useState(false);
+  const [splitElementModal, setSplitElementModal] = useState(false);
   const [catalogueRows, setCatalogueRows] = useState();
   const copyElements = useRef();
   const [allObjects, setAllObjects] = useState();
@@ -97,8 +130,14 @@ function App() {
   const [showLoader, setShowLoader] = useState(false);
   const zoom = useRef();
   const [zones, setZones] = useState([]);
-
-  // console.log("dataScene:", controlsRef.current.object.zoom);
+  const [mapLoading, setMapLoading] = useState(false);
+  const [advancedMenuActive, setAdvancedMenuActive] = useState(false);
+  const [started2dPosition, setStarted2dPosition] = useState();
+  const [helpModalActive, setHelpModalActive] = useState(false);
+  const [pastedElements, setPastedElements] = useState([]);
+  const [scaleModal, setScaleModal] = useState(false);
+  const [dataLoading, setDataLoading] = useState(false);
+  const [mapSettingPosition, setMapSettingPosition] = useState(false);
 
   const mapRotation = useRef();
 
@@ -128,13 +167,18 @@ function App() {
           ref={planeRef}
           position={[0, 0, 0]}
           onClick={() => setScaleBackgroundModal(true)}
-          uuid={"background-img-own-123"}
+          uuid={"background-img-own"}
+          needsUpdate={true}
+          matrixWorldNeedsUpdate={true}
         >
           <Plane
             args={[backgroundWidth / 50, backgroundHeight / 50]}
             rotation={[-Math.PI / 2, 0, 0]}
             material={material}
             scale={scaleBackground}
+            onClick={(event) => {
+              setMapSettingPosition(planeRef.current);
+            }}
           />
         </mesh>
       );
@@ -143,10 +187,38 @@ function App() {
     }
   }
 
+  const getCatalogueRows = () => {
+    axios.get(API_URL + "/VirtualStore/getCatalogue").then((response) => {
+      if (response.data.status.success) {
+        const data = response.data.catalogueRows;
+        setCatalogueRows(response.data.catalogueRows);
+        let allObjects2 = {};
+        data.forEach((item) => {
+          if (editMode === "2") {
+            allObjects2[item.name] = new THREE.BoxGeometry(
+              item.width / 100,
+              item.height / 100,
+              item.depth / 100
+            );
+          } else {
+            allObjects2[item.name] = new THREE.BoxGeometry(
+              item.width / 100 - response.data.gapWidth,
+              item.height / 100,
+              item.depth / 100 - response.data.gapLength
+            );
+          }
+        });
+        setAllObjects(allObjects2);
+      } else {
+        toast(response.data.status.message, { type: "error" });
+      }
+    });
+  };
+
   const Test = (scene) => {
-    const state = useThree();
-    if (selected.length === 0 && state.scene.children) {
-      state.scene.children.forEach((el) => {
+    const state = useThree((state) => state.scene);
+    if (selected.length === 0 && state.children) {
+      state.children.forEach((el) => {
         if (el.type === "Group") {
           let groupItems = el.children;
           groupItems.forEach((mesh) => {
@@ -164,36 +236,12 @@ function App() {
     // console.log("Textures in Memory", state.gl.info.memory.textures);
     // console.log("Geometries in Memory", state.gl.info.memory.geometries);
 
-    setSceneData(state.scene);
+    setSceneData(state);
     scene = state;
   };
 
   useEffect(() => {
-    axios.get(API_URL + "/VirtualStore/getCatalogue").then((response) => {
-      if (response.data.status.success) {
-        const data = response.data.catalogueRows;
-        setCatalogueRows(response.data.catalogueRows);
-        let allObjects2 = {};
-        data.forEach((item) => {
-          if (editMode === "2") {
-            allObjects2[item.name] = new THREE.BoxGeometry(
-              item.width / 100,
-              item.height / 100,
-              item.depth / 100
-            );
-          } else {
-            allObjects2[item.name] = new THREE.BoxGeometry(
-              item.width / 100 - 0.04,
-              item.height / 100 - 0.04,
-              item.depth / 100 - 0.04
-            );
-          }
-        });
-        setAllObjects(allObjects2);
-      } else {
-        toast(response.data.status.message, { type: "error" });
-      }
-    });
+    getCatalogueRows();
   }, []);
 
   useEffect(() => {
@@ -226,7 +274,6 @@ function App() {
           headers,
         })
         .then((response) => {
-          console.log(response);
           if (response.data.status.success) {
             if (response.data.items) {
               setShopName(response.data.shopName);
@@ -296,6 +343,7 @@ function App() {
 
                   AddItemToCanvas({
                     setObjectOnCanvas,
+                    catalogue: catalogueRows,
                     key: item.uniqueId,
                     rX: item.rX,
                     rY: item.rY,
@@ -306,7 +354,11 @@ function App() {
                     department: item.department,
                     shape: item.objectName,
                     color: color,
-                    position: [item.x / 100, item.h / 100 / 2, item.y / 100],
+                    position: [
+                      item.x / 100,
+                      item.z / 100 + item.h / 100 / 2,
+                      item.y / 100,
+                    ],
                     shelfs: item.shelfs,
                     allObjects: allObjects,
                     editMode: editMode,
@@ -316,6 +368,7 @@ function App() {
                     x2: item.x2_frame,
                     y1: item.y1_frame,
                     y2: item.y2_frame,
+                    attributes: item.attributes,
                   });
                 });
               }
@@ -361,7 +414,7 @@ function App() {
                 (camera.top * 2) / (maxY - minY)
               );
               if (zoom.current < 0) {
-                zoom.current = zoom.current * 90 * -1;
+                zoom.current = zoom.current * 55 * -1;
               } else {
                 zoom.current = 100;
               }
@@ -369,17 +422,18 @@ function App() {
               camera.zoom = zoom.current;
               controlsRef.current.target.copy(point2);
               controlsRef.current.update();
+              setStarted2dPosition(controlsRef.current);
               setMapDataLoaded(true);
             }
           }
         });
     }
-  }, [mapDataLoaded, sceneData, allObjects]);
+  }, [mapDataLoaded, allObjects]);
 
   useEffect(() => {
     if (transformControlsMode === "translate") {
       setShowX(true);
-      setShowY(false);
+      setShowY(true);
       setShowZ(true);
     }
     if (transformControlsMode === "rotate") {
@@ -390,7 +444,7 @@ function App() {
     if (transformControlsMode === "scale") {
       setShowX(true);
       setShowY(false);
-      setShowZ(true);
+      setShowZ(false);
     }
   }, [transformControlsMode]);
 
@@ -405,6 +459,17 @@ function App() {
     }
   }, [backgroundImage, selected]);
 
+  // Dlaczego zapisywać mapę do API po każdej zmianie? //
+
+  // useEffect(() => {
+  //   if (backgroundImage) {
+  //     SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
+  //       setMapDataLoaded: setMapDataLoaded,
+  //       setMapLoading: setMapLoading,
+  //     });
+  //   }
+  // }, [backgroundImage, scaleBackground]);
+
   if (itemEdited === true) {
     window.onbeforeunload = (event) => {
       event.preventDefault();
@@ -414,7 +479,16 @@ function App() {
     window.onbeforeunload = null;
   }
 
+  const setMapSelected = (event) => {
+    if (editMode === "2" || editMode === "1") {
+      if (event.length > 0) {
+        setSelected(event);
+      }
+    }
+  };
+
   const setSelectedHandle = (event) => {
+    console.log(event[0]);
     if (editMode === "2" || editMode === "1" || editMode === "0") {
       let copySelected = [];
       let uuidSelected = [];
@@ -464,6 +538,14 @@ function App() {
     active.rotation._z = THREE.MathUtils.degToRad(roundedZ);
   }
 
+  // Skalowanie mapy:
+  if (transformControlsMode === "scale") {
+    if (active) {
+      // active.scale.y = active.scale.x;
+      active.scale.z = active.scale.x;
+    }
+  }
+
   useEffect(() => {
     if (rotate15degMode) {
       setSnapRotateNumber(15);
@@ -472,47 +554,43 @@ function App() {
     }
   }, [rotate15degMode]);
 
-  useEffect(
-    (sceneData) => {
-      if (dataType) {
-        const body = {
-          shopId: shopId,
-          dataType: dataType,
-        };
-        const headers = {
-          "Content-Type": "application/json",
-        };
-        axios
-          .post(API_URL + "/VirtualStore/getData", JSON.stringify(body), {
-            headers,
-          })
-          .then((response) => {
-            const responseData = response.data.items;
-            const currentScene = sceneData.children[0].children;
-            responseData.forEach((item) => {
-              currentScene.forEach((item2) => {
-                if (item2.children[0].uuid === item.uniqueId) {
-                  item2.children[0].material.color = new THREE.Color(
-                    item.dataColor
-                  );
-                  item2.children[0].material.emissive = new THREE.Color(
-                    item.dataColor
-                  );
-                  item2.children[0].children[1].text =
-                    item2.children[0].address +
-                    "\n" +
-                    item.dataValue +
-                    " (" +
-                    item.dataPercent +
-                    "%)";
-                }
+  useEffect(() => {
+    if (dataType) {
+      const body = {
+        shopId: shopId,
+        dataType: dataType,
+      };
+      const headers = {
+        "Content-Type": "application/json",
+      };
+      setDataLoading(true);
+      setDataType(null);
+      axios
+        .post(API_URL + "/VirtualStore/getData", JSON.stringify(body), {
+          headers,
+        })
+        .then((response) => {
+          const responseData = response.data.items;
+          const currentScene = sceneData.children[0].children;
+          responseData.forEach((item) => {
+            currentScene
+              .filter((el) => el.uuid === item.uniqueId)
+              .forEach((el) => {
+                el.material.color = new THREE.Color(item.dataColor);
+                el.material.emissive = new THREE.Color(item.dataColor);
+                el.children[0].text =
+                  item.uniqueId +
+                  "\n" +
+                  item.dataValue +
+                  " (" +
+                  item.dataPercent +
+                  "%)";
               });
-            });
           });
-      }
-    },
-    [dataType]
-  );
+          setDataLoading(false);
+        });
+    }
+  }, [dataType]);
 
   useEffect(() => {
     document.addEventListener("click", (e) => {
@@ -605,6 +683,17 @@ function App() {
       setContextMenuAction(null);
       setContextMenu({ show: false });
     }
+
+    if (contextMenuAction === "splitElements") {
+      setSplitElementModal(true);
+      setContextMenuAction(null);
+      setContextMenu({ show: false });
+    }
+
+    if (contextMenuAction === "reloadCatalogue") {
+      getCatalogueRows();
+      setContextMenuAction(null);
+    }
   }, [contextMenuAction]);
 
   window.addEventListener("resize", onWindowResize, false);
@@ -638,6 +727,7 @@ function App() {
           allObjects: allObjects,
           sceneData: sceneData,
           setSelected: setSelected,
+          setPastedElements: setPastedElements,
         });
       }
     }
@@ -654,6 +744,7 @@ function App() {
         });
         SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
           setMapDataLoaded: setMapDataLoaded,
+          setMapLoading: setMapLoading,
         });
       }
     }
@@ -692,6 +783,27 @@ function App() {
       moveItems("left", 1);
     } else if (e.keyCode === 39 && e.shiftKey) {
       moveItems("right", 1);
+    }
+
+    // CTRL + Z
+    if (e.keyCode === 90 && e.ctrlKey) {
+      deleteObject(pastedElements, {
+        shopId: shopId,
+        objectOnCanvas: objectOnCanvas,
+        setObjectOnCanvas: setObjectOnCanvas,
+        setSelected: setSelected,
+      });
+    }
+
+    // ALT + S: Zapis pozycji mapy
+    if (e.keyCode === 83 && e.altKey) {
+      let camera = controlsRef.current.object;
+      const body = {
+        position: camera.position,
+      };
+      axios
+        .post(API_URL + "/VirtualStore/postElements", body)
+        .then((res) => console.log(res));
     }
   }
 
@@ -739,8 +851,60 @@ function App() {
   };
 
   const wheelHandler = () => {
-    if (controlsRef.current) {
+    if (controlsRef.current && controlsRef.current.object.zoom) {
       setMyZoom(controlsRef.current.object.zoom);
+    }
+  };
+
+  useEffect(() => {
+    if (selected.length > 0 && editMode !== "0") {
+      setAdvancedMenuActive(true);
+    } else {
+      setAdvancedMenuActive(false);
+    }
+
+    if (selected && selected.length > 0) {
+      selected.forEach((item) => {
+        item.material.wireframe = true;
+      });
+    }
+  }, [selected]);
+
+  const saveScale = () => {
+    const AllItems = sceneData.children[0].children;
+    let scaleElement = [];
+    let scaleCalc = 1;
+    AllItems.forEach((item) => {
+      if (item.address === "SKALA") {
+        scaleElement.push(item);
+      }
+    });
+
+    scaleElement.forEach((item) => {
+      if (item.scale.x !== 1) {
+        if (item.scale.x > 1) {
+          scaleCalc = 1 / item.scale.x;
+        } else {
+          scaleCalc = 1 + item.scale.x;
+        }
+      }
+    });
+
+    if (scaleCalc) {
+      setScaleBackground(scaleCalc);
+      SaveMapToAPI(sceneData.children, shopId, scaleCalc, {
+        setMapDataLoaded: setMapDataLoaded,
+        setMapLoading: setMapLoading,
+      });
+      deleteObject(scaleElement, {
+        shopId: shopId,
+        objectOnCanvas: objectOnCanvas,
+        setObjectOnCanvas: setObjectOnCanvas,
+        setSelected: setSelected,
+      });
+      setScaleModal(false);
+      setAddItemModalOpen(false);
+      setTransformControlsMode("translate");
     }
   };
 
@@ -748,6 +912,8 @@ function App() {
   return (
     <div className="App">
       {!mapDataLoaded && <LoaderComponent />}
+      {mapLoading ? <LoaderComponent /> : ""}
+      {dataLoading ? <LoaderComponent /> : ""}
 
       {editMode === "1" && (
         <>
@@ -770,6 +936,7 @@ function App() {
             controlsRef={controlsRef}
             view2D={view2D}
             setView2D={setView2D}
+            started2dPosition={started2dPosition}
           />
           <TopBar shopname={shopName} zones={zones} />
         </>
@@ -801,7 +968,6 @@ function App() {
             setItemEdited={setItemEdited}
             rotate15degMode={rotate15degMode}
             setRotate15degMode={setRotate15degMode}
-            setLeftMenuOpened={setLeftMenuOpened}
             setAddItemModalOpen={setAddItemModalOpen}
             stepModal={stepModal}
             setStepModal={setStepModal}
@@ -809,11 +975,41 @@ function App() {
             setShowGrid={setShowGrid}
             showGrid={showGrid}
             setShowLoader={setShowLoader}
-            scaleBackgroundMode={scaleBackgroundMode}
-            setScaleBackgroundMode={setScaleBackgroundMode}
             setBackgroundImage={setBackgroundImage}
             setScaleBackground={setScaleBackground}
+            scaleBackground={scaleBackground}
+            setMapDataLoaded={setMapDataLoaded}
+            setMapLoading={setMapLoading}
+            setHelpModalActive={setHelpModalActive}
+            setScaleModal={setScaleModal}
           />
+
+          {scaleModal && (
+            <div
+              style={{
+                position: "absolute",
+                bottom: "2px",
+                right: "2px",
+                zIndex: 500,
+              }}
+            >
+              <button
+                onClick={() => {
+                  saveScale();
+                }}
+                style={{
+                  backgroundColor: "#FF00FA",
+                  color: "white",
+                  borderRadius: "5px",
+                  border: 0,
+                  outline: 0,
+                  padding: "5px 10px",
+                }}
+              >
+                Zatwiedź skalę
+              </button>
+            </div>
+          )}
 
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
           <LeftMenuComponent
@@ -850,6 +1046,22 @@ function App() {
             ""
           )}
 
+          {splitElementModal ? (
+            <SplitModal
+              selected={selected}
+              setSplitElementModal={setSplitElementModal}
+              setContextMenuAction={setContextMenuAction}
+              AddItemToCanvas={AddItemToCanvas}
+              setObjectOnCanvas={setObjectOnCanvas}
+              allObjects={allObjects}
+              editMode={editMode}
+              controlsRef={controlsRef}
+              setCatalogueRows={setCatalogueRows}
+            />
+          ) : (
+            ""
+          )}
+
           {changeAddressModal ? (
             <ChangeAddressModal
               setChangeAddressModal={setChangeAddressModal}
@@ -860,6 +1072,8 @@ function App() {
           ) : (
             ""
           )}
+
+          {helpModalActive ? <HelpModal /> : ""}
         </>
       )}
       <Suspense fallback={<span>loading...</span>}>
@@ -868,10 +1082,10 @@ function App() {
           orthographic={true}
           camera={{ position: [0, 100, 0], fov: 35, zoom: 50 }}
           onWheel={() => wheelHandler()}
-          // frameloop="demand"
+          frameloop="demand"
         >
           <MapControls
-            zoomSpeed={4}
+            zoomSpeed={3}
             makeDefault
             ref={controlsRef}
             enableDamping={false}
@@ -905,10 +1119,11 @@ function App() {
               });
             }}
           >
+            {/* <Instances /> */}
+            <TexturedPlane />
             {[...objectOnCanvas]}
           </Select>
 
-          <TexturedPlane />
           {showGrid ? (
             <Grid
               position={[0, 0, 0]}
@@ -932,13 +1147,13 @@ function App() {
           <Test />
           {/* <GizmoViewport /> */}
           {/* <Stats className="own-stats" /> */}
-          <TravelingSalesman
+          {/* <TravelingSalesman
             sceneData={sceneData}
             itemUUID={[5404, 5482, 5391, 5384]}
             startPos={[-15, -30]}
-          />
+          /> */}
 
-          {blocks &&
+          {/* {blocks &&
             blocks.length > 0 &&
             blocks.map((item, key) => (
               <mesh
@@ -969,7 +1184,7 @@ function App() {
                   {item.address}
                 </Text>
               </mesh>
-            ))}
+            ))} */}
         </Canvas>
       </Suspense>
       {editMode === "2" && (
@@ -982,6 +1197,7 @@ function App() {
             setBackgroundImage={setBackgroundImage}
             shopId={shopId}
             scaleBackground={scaleBackground}
+            setMapLoading={setMapLoading}
           />
           {addItemModalOpen && (
             <AddNewItemModal
@@ -991,6 +1207,8 @@ function App() {
               allObjects={allObjects}
               catalogueRows={catalogueRows}
               setCatalogueRows={setCatalogueRows}
+              setAddItemModalOpen={setAddItemModalOpen}
+              transformControlsMode={transformControlsMode}
             />
           )}
           {active && (
@@ -1016,6 +1234,16 @@ function App() {
             />
           )}
         </>
+      )}
+
+      {editMode !== "0" && (
+        <RightAdvancedMenu
+          advancedMenuActive={advancedMenuActive}
+          selected={selected}
+          setContextMenuAction={setContextMenuAction}
+          setObjectOnCanvas={setObjectOnCanvas}
+          allObjects={allObjects}
+        />
       )}
     </div>
   );

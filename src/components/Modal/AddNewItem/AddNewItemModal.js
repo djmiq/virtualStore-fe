@@ -6,9 +6,18 @@ import { Suspense } from "react";
 import { AddItemToCanvas } from "../../models/AddItemToCanvas";
 import { useParams } from "react-router-dom";
 import { toast } from "react-toastify";
+import { IoMdClose } from "react-icons/io";
+import { ActionsHistory } from "../../ActionsHistory/ActionsHistory";
 
 export const AddNewItemModal = (props) => {
-  const { controlsRef, setObjectOnCanvas, catalogueRows, allObjects } = props;
+  const {
+    controlsRef,
+    setObjectOnCanvas,
+    catalogueRows,
+    allObjects,
+    setAddItemModalOpen,
+    transformControlsMode,
+  } = props;
 
   const { shopId } = useParams();
   let posX;
@@ -61,16 +70,24 @@ export const AddNewItemModal = (props) => {
             rZ: item.rZ,
             uniqueId: item.uniqueId,
             shapeId: item.shapeId,
-            address: item.address,
+            address: transformControlsMode === "scale" ? "SKALA" : item.address,
             department: item.department,
             shape: item.objectName,
-            color: item.color,
+            color: transformControlsMode === "scale" ? "9F2B68" : item.address,
             position: [item.x / 100, item.h / 100 / 2, item.y / 100],
             shelfs: item.shelfs,
             allObjects: allObjects,
+            attributes: item.attributes,
           });
         });
         toast("Poprawnie dodano element", { type: "success" });
+        ActionsHistory({
+          action: {
+            type: "add",
+            items: result.data.items,
+            timestamp: Date.now(),
+          },
+        });
       })
       .catch((err) => {
         console.log(err);
@@ -80,18 +97,32 @@ export const AddNewItemModal = (props) => {
 
   return (
     <div className="add-new-item-modal-container">
+      <div
+        className="close-modal-icon"
+        onClick={() => {
+          setAddItemModalOpen(false);
+        }}
+      >
+        <IoMdClose />
+      </div>
       <Suspense fallback={<h1>Ładowanie...</h1>}>
-        {catalogueRows.map((el, index) => {
-          return (
-            <div
-              key={index}
-              className="item"
-              onClick={() => addObjectToCanvasHandler(el)}
-            >
-              {el.name}
-            </div>
-          );
-        })}
+        <div className="list-container">
+          {catalogueRows.map((el, index) => {
+            if (el.visible) {
+              return (
+                <div
+                  key={index}
+                  className={`item`}
+                  onClick={() => addObjectToCanvasHandler(el)}
+                >
+                  {el.name}
+                </div>
+              );
+            } else {
+              return null;
+            }
+          })}
+        </div>
       </Suspense>
     </div>
   );

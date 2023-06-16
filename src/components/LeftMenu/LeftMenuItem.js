@@ -1,5 +1,5 @@
 import axios from "axios";
-import React from "react";
+import React, { useRef } from "react";
 import { useState } from "react";
 import { BsArrowDownShort, BsArrowUpShort } from "react-icons/bs";
 import { API_URL } from "../../env";
@@ -9,6 +9,8 @@ export const LeftMenuItem = (props) => {
   const [itemToogled, setItemToogled] = useState(true);
 
   const { children, setLeftMenuOpened, setFilterModal, setDataType } = props;
+
+  const itemRef = useRef();
 
   let arrayOfChildren = [];
   if (children) {
@@ -58,13 +60,27 @@ export const LeftMenuItem = (props) => {
     marginTop: "5px",
     marginBottom: "5px",
     paddingLeft: "6px",
-    backgroundColor: "#333333",
+
     cursor: "pointer",
     zIndex: props.level,
   };
 
   return (
-    <div style={{ width: "100%" }}>
+    <div
+      ref={itemRef}
+      className="left-menu-item"
+      style={{ width: "100%" }}
+      onMouseOver={() => {
+        if (!itemToogled) {
+          itemRef.current.style.backgroundColor = "#333333";
+        } else {
+          itemRef.current.style.backgroundColor = "#444444";
+        }
+      }}
+      onMouseLeave={() => {
+        itemRef.current.style.backgroundColor = "#333333";
+      }}
+    >
       <div style={itemStyle} onClick={(event) => clickHandle(event)}>
         <div
           style={{

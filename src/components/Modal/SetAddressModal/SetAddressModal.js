@@ -24,7 +24,7 @@ export const SetAddressModal = (props) => {
           const items = response.data.items;
           items.forEach((item, key) => {
             if (selected[key].uniqueId === item.uniqueId) {
-              selected[key].children[1].text = item.address;
+              selected[key].children[0].text = item.address;
               selected[key].address = item.address;
               selected[key].userData.address = item.address;
               selected[key].updateMatrix();

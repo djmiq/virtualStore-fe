@@ -19,6 +19,7 @@ import {
 import { useEffect, useRef } from "react";
 import { ChooseStepComponent } from "./ContextMenuItem/ChooseStepComponent";
 import { MoveElementsComponent } from "./ContextMenuItem/MoveElementsComponent";
+import { IoMdCut } from "react-icons/io";
 
 export const ContextMenu = (props) => {
   const {
@@ -175,6 +176,18 @@ export const ContextMenu = (props) => {
           icon={<TbNumbers />}
           name="Zmień masowo adresację"
           disabled={selectedItems > 1 ? false : true}
+        />
+      </div>
+
+      <div
+        onClick={() => {
+          setContextMenuAction("splitElements");
+        }}
+      >
+        <ContextMenuItem
+          icon={<IoMdCut />}
+          name="Podziel element"
+          disabled={selectedItems > 0 ? false : true}
         />
       </div>
 

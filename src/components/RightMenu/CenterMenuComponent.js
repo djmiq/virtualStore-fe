@@ -6,7 +6,7 @@ import { API_URL } from "../../env";
 import { toast } from "react-toastify";
 
 export const CenterMenuComponent = (props) => {
-  const { backgroundImage, setBackgroundImage, shopId } = props;
+  const { backgroundImage, setBackgroundImage, shopId, setMapLoading } = props;
 
   function fileHandler(file) {
     let data = new FormData();
@@ -15,6 +15,7 @@ export const CenterMenuComponent = (props) => {
     const headers = {
       "Content-Type": "multipart/form-data",
     };
+    setMapLoading(true);
     axios
       .post(API_URL + "/VirtualStore/pdfToImage", data, {
         responseType: "blob",
@@ -23,6 +24,9 @@ export const CenterMenuComponent = (props) => {
       .then((response) => {
         const imgUrl = URL.createObjectURL(response.data);
         setBackgroundImage(imgUrl);
+        setTimeout(() => {
+          setMapLoading(false);
+        }, 500);
       });
   }
 

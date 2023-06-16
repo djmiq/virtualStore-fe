@@ -1,7 +1,9 @@
 import React from "react";
 import { Object } from "../Objects/Object";
+import { SetCatalogueItems } from "./SetCatalogueItems";
 
-export const AddItemToCanvas = (props, sceneData) => {
+export const AddItemToCanvas = (props) => {
+  const catalogue = SetCatalogueItems(props.catalogue);
   props.setObjectOnCanvas((prevState) => [
     ...prevState,
     <Object
@@ -24,6 +26,8 @@ export const AddItemToCanvas = (props, sceneData) => {
       x2={props.x2}
       y1={props.y1}
       y2={props.y2}
+      mainObject={props.mainObject}
+      attributes={props.attributes}
     />,
   ]);
 };

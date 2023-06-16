@@ -11,6 +11,7 @@ export const RightMenu = (props) => {
     setBackgroundImage,
     shopId,
     scaleBackground,
+    setMapLoading,
   } = props;
   return (
     <div
@@ -30,6 +31,7 @@ export const RightMenu = (props) => {
             backgroundImage={backgroundImage}
             setBackgroundImage={setBackgroundImage}
             scaleBackground={scaleBackground}
+            setMapLoading={setMapLoading}
           />
         </div>
         <div>{/*bottom*/}</div>

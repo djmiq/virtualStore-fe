@@ -1,55 +1,14 @@
-import React, { useState } from "react";
+import React, { useMemo } from "react";
 import * as THREE from "three";
-import { Text, useIntersect, useTexture } from "@react-three/drei";
-import { Shelf } from "./Shelf";
+import { Line, Text } from "@react-three/drei";
 import { useRef } from "react";
-import { useThree } from "@react-three/fiber";
 
 export const Object = (props) => {
-  const { shelfs, catalogueRows, allObjects } = props;
-  const visible = useRef(false);
-  const objectRef = useIntersect((isVisible) => (visible.current = isVisible));
-  const [shelfObjects, setShelfObjects] = useState({});
-
-  const state = useThree();
-  let shelfList = [];
+  const { allObjects } = props;
+  const objectRef = useRef();
   let fontSize;
 
-  let zoom = state.camera.zoom;
-
-  if (catalogueRows && catalogueRows.length > 0) {
-    catalogueRows.forEach((item) => {
-      allObjects[item.name] = new THREE.BoxGeometry(
-        item.width / 100,
-        item.height / 100,
-        item.depth / 100
-      );
-    });
-  }
-
-  const texture = useTexture("img/1.jpg");
-  texture.encoding = THREE.sRGBEncoding;
-  const material = new THREE.MeshStandardMaterial({
-    map: texture,
-  });
-  shelfs.forEach((item, key) => {
-    shelfList.push(
-      <Shelf
-        depthObj={allObjects[props.shape].parameters.depth + 0.01}
-        widthObj={allObjects[props.shape].parameters.width + 0.05}
-        heightObj={allObjects[props.shape].parameters.height}
-        position={[0, 0, 0]}
-        level={key}
-        shelfData={item}
-        numberShelf={shelfs.length}
-        key={key}
-        material={material}
-        visible={zoom > 230 ? true : false}
-        shelfObjects={shelfObjects}
-        setShelfObjects={setShelfObjects}
-      />
-    );
-  });
+  // let zoom = state.camera.zoom;
 
   if (props.address && props.address.length === 8) {
     fontSize = 0.23;
@@ -60,7 +19,7 @@ export const Object = (props) => {
   } else {
     fontSize = 0.12;
   }
-
+  let sideBorder = props.attributes ? props.attributes[0].value : "Brak";
   return (
     <>
       <mesh
@@ -72,10 +31,11 @@ export const Object = (props) => {
           address: props.address,
           department: props.department,
           color: props.color,
+          attributes: props.attributes,
         }}
         rotation={[props.rX, props.rY, props.rZ]}
         ref={objectRef}
-        // visible={zoom > 55 ? true : false}
+        needsUpdate={true}
       >
         <primitive object={allObjects[props.shape]} attach={"geometry"} />
         <meshPhongMaterial color={"#" + props.color} />
@@ -96,6 +56,63 @@ export const Object = (props) => {
           >
             {props.address}
           </Text>
+        }
+        {
+          <Line
+            color="black"
+            lineWidth={1}
+            opacity={0.5}
+            points={[
+              [
+                -allObjects[props.shape].parameters.width / 2 + 0.01,
+                -allObjects[props.shape].parameters.height / 2,
+                allObjects[props.shape].parameters.depth / 2 + 0.0005,
+              ],
+              [
+                allObjects[props.shape].parameters.width / 2 - 0.01,
+                -allObjects[props.shape].parameters.height / 2,
+                allObjects[props.shape].parameters.depth / 2 + 0.0005,
+              ],
+            ]}
+          />
+        }
+        {
+          <Line
+            color="black"
+            lineWidth={sideBorder === "Lewa" ? 5 : 1}
+            opacity={sideBorder === "Lewa" ? 1 : 0.5}
+            points={[
+              [
+                -allObjects[props.shape].parameters.width / 2,
+                -allObjects[props.shape].parameters.height / 2 + 0.01,
+                allObjects[props.shape].parameters.depth / 2 + 0.005,
+              ],
+              [
+                -allObjects[props.shape].parameters.width / 2,
+                allObjects[props.shape].parameters.height / 2 - 0.01,
+                allObjects[props.shape].parameters.depth / 2 + 0.0005,
+              ],
+            ]}
+          />
+        }
+        {
+          <Line
+            color="black"
+            lineWidth={sideBorder === "Prawa" ? 5 : 1}
+            opacity={sideBorder === "Prawa" ? 1 : 0.5}
+            points={[
+              [
+                allObjects[props.shape].parameters.width / 2,
+                -allObjects[props.shape].parameters.height / 2 + 0.01,
+                allObjects[props.shape].parameters.depth / 2 + 0.0005,
+              ],
+              [
+                allObjects[props.shape].parameters.width / 2,
+                allObjects[props.shape].parameters.height / 2 - 0.01,
+                allObjects[props.shape].parameters.depth / 2 + 0.0005,
+              ],
+            ]}
+          />
         }
         {/* {shelfList} */}
       </mesh>

@@ -122,6 +122,7 @@ export const BottomSummaryBar = (props) => {
         },
       ],
     };
+
     const headers = {
       "Content-Type": "application/json",
     };
@@ -131,7 +132,7 @@ export const BottomSummaryBar = (props) => {
       })
       .then((response) => {
         let responseItems = response.data.items[0];
-        activeItem.children[1].text = responseItems.address;
+        activeItem.children[0].text = responseItems.address;
         activeItem.address = responseItems.address;
         setComboboxOpened(false);
         setSelected([]);
