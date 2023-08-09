@@ -60,13 +60,11 @@ export const RightAdvancedMenuSection = (props) => {
 
     mesh.attributes[key].value = e.target.value;
     activeItemItem.attributes = mesh.attributes;
-    console.log(bodyToSend);
 
     axios
       .post(API_URL + "/VirtualStore/postAttributes", bodyToSend)
 
       .then((res) => {
-        console.log(res);
         if (res.status === 200) {
           deleteSelected();
           setTimeout(() => {

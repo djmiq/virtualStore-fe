@@ -1,24 +1,50 @@
 import { GetAllItems } from "../models/GetAllItems";
-import salesman from "salesman.js";
 import { Circle, Text } from "@react-three/drei";
 import { useRef } from "react";
+import { useParams } from "react-router-dom";
+import axios from "axios";
+import { API_URL } from "../../env";
+import { useEffect, useState } from "react";
+import salesman from "salesman.js";
 
+// OLD VERSION
 export const TravelingSalesman = (props) => {
-  const { sceneData, itemUUID, startPos } = props;
+  const { sceneData, salesmanArray, setSalesmanArray } = props;
   const allItems = GetAllItems(sceneData);
   const countCalc = useRef();
+  const [itemUUID, setItemUUID] = useState([]);
+  let { salesmanPathId, salesmanId, shopId } = useParams();
+  let startPos = [0, 0];
+
+  useEffect(() => {
+    const body = {
+      shopId: shopId,
+      pathId: salesmanPathId,
+      id: salesmanId,
+    };
+    axios.post(`${API_URL}/VirtualStoreSalesMan/getPath`, body).then((res) => {
+      if (res.data.status.success) {
+        setItemUUID(res.data.respRows);
+      }
+    });
+  }, []);
+
   countCalc.current = 0;
   let items = [];
   let itemsLine = [];
   let indexMesh = [];
   let itemsId = [];
-  let orderedPoints;
+  let orderedPoints = [];
   let CircleList = [];
+  let solution = salesmanArray;
+
   if (itemUUID && itemUUID.length > 0) {
     itemUUID.map((id) => {
       if (allItems && allItems.length > 0) {
-        const index = allItems.map((mesh) => mesh.uuid).indexOf(id);
-        itemsId.push(index);
+        const index = allItems.map((mesh) => mesh.uuid).indexOf(id.uuid);
+        if (index !== -1) {
+          itemsId.push(index);
+        }
       }
     });
   }
@@ -39,27 +65,16 @@ export const TravelingSalesman = (props) => {
       ]);
       indexMesh.push(allItems[itemsId[i]]);
     }
-    const solution = salesman.solve(items, 0.999995, (event) => {
-      countCalc.current++;
-      orderedPoints = event.map((i) => {
-        return itemsLine[i];
-      });
+
+    if (solution.length === 0) {
+      solution = salesman.solve(items, 0.9999995);
+      setSalesmanArray(solution);
+    }
+
+    solution = solution.map((item, key) => {
+      return orderedPoints.push([items[item].x, 2, items[item].y]);
     });
-    solution.map((item, key) => {
-      if (indexMesh[item] !== undefined) {
-        console.log(
-          JSON.stringify({
-            uuid: indexMesh[item].uuid,
-            x: indexMesh[item].position.x,
-            y: indexMesh[item].position.z,
-            x1: indexMesh[item].x1,
-            x2: indexMesh[item].x2,
-            y1: indexMesh[item].y1,
-            y2: indexMesh[item].y2,
-          })
-        );
-      }
-    });
+
     orderedPoints.forEach((item, key) => {
       CircleList.push(
         <mesh position={item} key={key}>

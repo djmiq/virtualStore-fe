@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import "./App.scss";
 import * as THREE from "three";
 import { Canvas, useThree } from "@react-three/fiber";
@@ -11,7 +11,6 @@ import {
   Grid,
   useTexture,
   Stats,
-  Line,
 } from "@react-three/drei";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { RightMenu } from "./components/RightMenu/RightMenu";
@@ -47,11 +46,12 @@ import { Switcher3D } from "./components/Switcher3D";
 import { RotateElements } from "./components/Modal/RotateElements/RotateElements";
 import { SaveMapToAPI } from "./components/models/SaveMapToAPI";
 import { LoaderComponent } from "./components/Modal/Loader/LoaderComponent";
-// import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSalesman";
+import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSalesman";
 import { ScaleBackgroundModal } from "./components/Modal/ScaleBackgroundModal/ScaleBackgroundModal";
 import { SplitModal } from "./components/Modal/SplitModal/SplitModal";
 import { RightAdvancedMenu } from "./components/RightAdvancedMenu/RightAdvancedMenu";
 import { HelpModal } from "./components/Modal/HelpModal/HelpModal";
+import { GetAllItems } from "./components/models/GetAllItems";
 
 // function Instances({ count = 50000, temp = new THREE.Object3D() }) {
 //   const ref = useRef();
@@ -82,7 +82,7 @@ import { HelpModal } from "./components/Modal/HelpModal/HelpModal";
 //   );
 // }
 
-function App() {
+function App({ salesman }) {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
   const [leftMenuOpened, setLeftMenuOpened] = useState(false);
   const [backgroundImage, setBackgroundImage] = useState();
@@ -138,6 +138,9 @@ function App() {
   const [scaleModal, setScaleModal] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
   const [mapSettingPosition, setMapSettingPosition] = useState(false);
+  const [salesmanArray, setSalesmanArray] = useState([]);
+
+  const allItems = GetAllItems(sceneData);
 
   const mapRotation = useRef();
 
@@ -215,36 +218,7 @@ function App() {
     });
   };
 
-  const Test = (scene) => {
-    const state = useThree((state) => state.scene);
-    if (selected.length === 0 && state.children) {
-      state.children.forEach((el) => {
-        if (el.type === "Group") {
-          let groupItems = el.children;
-          groupItems.forEach((mesh) => {
-            if (mesh.material.wireframe) {
-              mesh.material.wireframe = false;
-            }
-          });
-        }
-      });
-    }
-    // console.log(state);
-
-    // console.log("Scene polycount:", state.gl.info.render.triangles);
-    // console.log("Active Drawcalls:", state.gl.info.render.calls);
-    // console.log("Textures in Memory", state.gl.info.memory.textures);
-    // console.log("Geometries in Memory", state.gl.info.memory.geometries);
-
-    setSceneData(state);
-    scene = state;
-  };
-
-  useEffect(() => {
-    getCatalogueRows();
-  }, []);
-
-  useEffect(() => {
+  const getMapObjects = () => {
     let body;
     if (uids !== "0") {
       body = {
@@ -262,173 +236,210 @@ function App() {
     let headers = {
       "Content-Type": "application/json",
     };
-    if (!mapDataLoaded && sceneData && allObjects) {
-      let minX;
-      let maxX;
-      let minY;
-      let maxY;
-      let color;
 
-      axios
-        .post(API_URL + "/VirtualStore/map", JSON.stringify(body), {
-          headers,
-        })
-        .then((response) => {
-          if (response.data.status.success) {
-            if (response.data.items) {
-              setShopName(response.data.shopName);
-              setBackgroundImage(response.data.image);
-              setScaleBackground(response.data.scale);
-              setBlocks(response.data.blocks);
-              setZones(response.data.zones);
-              if (response.data.items && response.data.items.length > 0) {
-                const groupedRotation = _.groupBy(
-                  response.data.items,
-                  (o, key) => o.rZ
-                );
-                const keys = Object.keys(groupedRotation);
-                let maxKeyLength = 0;
-                let maxKey;
-                keys.forEach((item) => {
-                  if (groupedRotation[item].length > maxKeyLength) {
-                    maxKeyLength = groupedRotation[item].length;
-                    maxKey = groupedRotation[item];
-                  }
-                });
-                const cameraRotation = Math.round(
-                  THREE.MathUtils.radToDeg(
-                    maxKey[0].rZ !== 0 ? maxKey[0].rZ : maxKey[0].rY
-                  )
-                );
-                mapRotation.current = cameraRotation;
+    let minX;
+    let maxX;
+    let minY;
+    let maxY;
+    let color;
 
-                response.data.items.forEach((item) => {
-                  // MIN X
-                  if (minX) {
-                    if (minX > item.x) {
-                      minX = item.x;
-                    }
-                  } else {
+    axios
+      .post(API_URL + "/VirtualStore/map", JSON.stringify(body), {
+        headers,
+      })
+      .then((response) => {
+        if (response.data.status.success) {
+          if (response.data.items) {
+            setShopName(response.data.shopName);
+            setBackgroundImage(response.data.image);
+            console.log(response.data.scale);
+            setScaleBackground(response.data.scale);
+            setBlocks(response.data.blocks);
+            setZones(response.data.zones);
+            if (response.data.items && response.data.items.length > 0) {
+              response.data.items.forEach((item, key) => {
+                // MIN X
+                if (minX) {
+                  if (minX > item.x) {
                     minX = item.x;
                   }
-                  // MAX X
-                  if (maxX) {
-                    if (maxX < item.x) {
-                      maxX = item.x;
-                    }
-                  } else {
+                } else {
+                  minX = item.x;
+                }
+                // MAX X
+                if (maxX) {
+                  if (maxX < item.x) {
                     maxX = item.x;
                   }
-                  // MIN Y
-                  if (minY) {
-                    if (minY > item.y) {
-                      minY = item.y;
-                    }
-                  } else {
+                } else {
+                  maxX = item.x;
+                }
+                // MIN Y
+                if (minY) {
+                  if (minY > item.y) {
                     minY = item.y;
                   }
-                  // MAX Y
-                  if (maxY) {
-                    if (maxY < item.y) {
-                      maxY = item.y;
-                    }
-                  } else {
+                } else {
+                  minY = item.y;
+                }
+                // MAX Y
+                if (maxY) {
+                  if (maxY < item.y) {
                     maxY = item.y;
                   }
-                  if (Number(selectedId) === item.uniqueId) {
-                    color = "000000";
-                  } else {
-                    color = item.color;
-                  }
-
-                  AddItemToCanvas({
-                    setObjectOnCanvas,
-                    catalogue: catalogueRows,
-                    key: item.uniqueId,
-                    rX: item.rX,
-                    rY: item.rY,
-                    rZ: item.rZ,
-                    uniqueId: item.uniqueId,
-                    shapeId: item.shapeId,
-                    address: item.address,
-                    department: item.department,
-                    shape: item.objectName,
-                    color: color,
-                    position: [
-                      item.x / 100,
-                      item.z / 100 + item.h / 100 / 2,
-                      item.y / 100,
-                    ],
-                    shelfs: item.shelfs,
-                    allObjects: allObjects,
-                    editMode: editMode,
-                    rotation: item.rotation,
-                    controlsRef: controlsRef.current,
-                    x1: item.x1_frame,
-                    x2: item.x2_frame,
-                    y1: item.y1_frame,
-                    y2: item.y2_frame,
-                    attributes: item.attributes,
-                  });
-                });
-              }
-            }
-          } else {
-            toast(response.data.status.message);
-          }
-        })
-        .then(() => {
-          if (controlsRef) {
-            let camera = controlsRef.current.object;
-            if (camera.position) {
-              let pointX = (minX + maxX) / 2 / 100;
-              let pointY = (minY + maxY) / 2 / 100;
-              const point = new THREE.Vector3(
-                isNaN(pointX) ? 0 : pointX,
-                100,
-                isNaN(pointY) ? 0 : pointY
-              );
-              const point2 = new THREE.Vector3(
-                isNaN(pointX) ? 0 : pointX,
-                0,
-                isNaN(pointY) ? 0 : pointY
-              );
-              camera.position.copy(point);
-              camera.lookAt(point.x, 0, -point.y);
-              if (editMode === "0") {
-                if (Math.abs(mapRotation.current) === 0) {
-                  camera.up.set(0, 1, 0);
-                } else if (mapRotation.current === 90) {
-                  camera.up.set(-1, 0, 0);
-                } else if (Math.abs(mapRotation.current) === 180) {
-                  camera.up.set(0, -1, 0);
-                } else if (mapRotation.current === -90) {
-                  camera.up.set(1, 0, 0);
+                } else {
+                  maxY = item.y;
                 }
-              }
+                if (Number(selectedId) === item.uniqueId) {
+                  color = "000000";
+                } else {
+                  color = item.color;
+                }
 
-              camera.updateProjectionMatrix();
-              camera.updateMatrix();
-              zoom.current = Math.min(
-                (camera.left * 2) / (maxX - minY),
-                (camera.top * 2) / (maxY - minY)
-              );
-              if (zoom.current < 0) {
-                zoom.current = zoom.current * 55 * -1;
-              } else {
-                zoom.current = 100;
-              }
-              setMyZoom(zoom.current);
-              camera.zoom = zoom.current;
-              controlsRef.current.target.copy(point2);
-              controlsRef.current.update();
-              setStarted2dPosition(controlsRef.current);
+                AddItemToCanvas({
+                  setObjectOnCanvas,
+                  catalogue: catalogueRows,
+                  key: item.uniqueId,
+                  rX: item.rX,
+                  rY: item.rY,
+                  rZ: item.rZ,
+                  uniqueId: item.uniqueId,
+                  shapeId: item.shapeId,
+                  address: item.address,
+                  department: item.department,
+                  shape: item.objectName,
+                  color: color,
+                  position: [
+                    item.x / 100,
+                    item.z / 100 + item.h / 100 / 2,
+                    item.y / 100,
+                  ],
+                  shelfs: item.shelfs,
+                  allObjects: allObjects,
+                  editMode: editMode,
+                  rotation: item.rotation,
+                  controlsRef: controlsRef.current,
+                  x1: item.x1_frame,
+                  x2: item.x2_frame,
+                  y1: item.y1_frame,
+                  y2: item.y2_frame,
+                  attributes: item.attributes,
+                });
+                if (key === response.data.items.length - 1) {
+                  setTimeout(() => {
+                    setMapDataLoaded(true);
+                  }, 2000);
+                }
+              });
+
+              // const groupedRotation = _.groupBy(
+              //   response.data.items,
+              //   (o, key) => o.rZ
+              // );
+              // const keys = Object.keys(groupedRotation);
+              // let maxKeyLength = 0;
+              // let maxKey;
+              // keys.forEach((item) => {
+              //   if (groupedRotation[item].length > maxKeyLength) {
+              //     maxKeyLength = groupedRotation[item].length;
+              //     maxKey = groupedRotation[item];
+              //   }
+              // });
+              // const cameraRotation = Math.round(
+              //   THREE.MathUtils.radToDeg(
+              //     maxKey[0].rZ !== 0 ? maxKey[0].rZ : maxKey[0].rY
+              //   )
+              // );
+              // mapRotation.current = cameraRotation;
+            } else {
               setMapDataLoaded(true);
             }
           }
-        });
+        } else {
+          toast(response.data.status.message);
+        }
+      })
+      .then(() => {
+        if (controlsRef) {
+          let camera = controlsRef.current.object;
+          if (camera.position) {
+            let pointX = (minX + maxX) / 2 / 100;
+            let pointY = (minY + maxY) / 2 / 100;
+            const point = new THREE.Vector3(
+              isNaN(pointX) ? 0 : pointX,
+              100,
+              isNaN(pointY) ? 0 : pointY
+            );
+            const point2 = new THREE.Vector3(
+              isNaN(pointX) ? 0 : pointX,
+              0,
+              isNaN(pointY) ? 0 : pointY
+            );
+            camera.position.copy(point);
+            camera.lookAt(point.x, 0, -point.y);
+            if (editMode === "0") {
+              if (Math.abs(mapRotation.current) === 0) {
+                camera.up.set(0, 1, 0);
+              } else if (mapRotation.current === 90) {
+                camera.up.set(-1, 0, 0);
+              } else if (Math.abs(mapRotation.current) === 180) {
+                camera.up.set(0, -1, 0);
+              } else if (mapRotation.current === -90) {
+                camera.up.set(1, 0, 0);
+              }
+            }
+
+            camera.updateProjectionMatrix();
+            camera.updateMatrix();
+            zoom.current = Math.min(
+              (camera.left * 2) / (maxX - minY),
+              (camera.top * 2) / (maxY - minY)
+            );
+            if (zoom.current < 0) {
+              zoom.current = zoom.current * 55 * -1;
+            } else {
+              zoom.current = 100;
+            }
+            setMyZoom(zoom.current);
+            camera.zoom = zoom.current;
+            controlsRef.current.target.copy(point2);
+            controlsRef.current.update();
+            setStarted2dPosition(controlsRef.current);
+          }
+        }
+      });
+  };
+
+  const Test = (scene) => {
+    const state = useThree((state) => state.scene);
+    if (selected.length === 0 && state.children) {
+      state.children.forEach((el) => {
+        if (el.type === "Group") {
+          let groupItems = el.children;
+          groupItems.forEach((mesh) => {
+            if (mesh.material.wireframe) {
+              mesh.material.wireframe = false;
+            }
+          });
+        }
+      });
     }
-  }, [mapDataLoaded, allObjects]);
+
+    setSceneData(state);
+    scene = state;
+  };
+
+  useEffect(() => {
+    getCatalogueRows();
+  }, []);
+
+  useEffect(() => {
+    if (catalogueRows && catalogueRows.length > 0) {
+      getMapObjects();
+    }
+  }, [catalogueRows]);
+
+  useEffect(() => {}, [mapDataLoaded, allObjects]);
 
   useEffect(() => {
     if (transformControlsMode === "translate") {
@@ -461,14 +472,14 @@ function App() {
 
   // Dlaczego zapisywać mapę do API po każdej zmianie? //
 
-  // useEffect(() => {
-  //   if (backgroundImage) {
-  //     SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
-  //       setMapDataLoaded: setMapDataLoaded,
-  //       setMapLoading: setMapLoading,
-  //     });
-  //   }
-  // }, [backgroundImage, scaleBackground]);
+  useEffect(() => {
+    if (backgroundImage) {
+      SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
+        setMapDataLoaded: setMapDataLoaded,
+        setMapLoading: setMapLoading,
+      });
+    }
+  }, [backgroundImage, scaleBackground]);
 
   if (itemEdited === true) {
     window.onbeforeunload = (event) => {
@@ -488,7 +499,6 @@ function App() {
   };
 
   const setSelectedHandle = (event) => {
-    console.log(event[0]);
     if (editMode === "2" || editMode === "1" || editMode === "0") {
       let copySelected = [];
       let uuidSelected = [];
@@ -795,7 +805,7 @@ function App() {
       });
     }
 
-    // ALT + S: Zapis pozycji mapy
+    // ALT + S: Zapis pozycji kamery
     if (e.keyCode === 83 && e.altKey) {
       let camera = controlsRef.current.object;
       const body = {
@@ -882,11 +892,7 @@ function App() {
 
     scaleElement.forEach((item) => {
       if (item.scale.x !== 1) {
-        if (item.scale.x > 1) {
-          scaleCalc = 1 / item.scale.x;
-        } else {
-          scaleCalc = 1 + item.scale.x;
-        }
+        scaleCalc = scaleBackground / item.scale.x;
       }
     });
 
@@ -944,7 +950,7 @@ function App() {
 
       {editMode === "2" && (
         <>
-          {contextMenu.show ? (
+          {contextMenu.show && selected.length > 0 ? (
             <ContextMenu
               style={{ top: contextMenu.posY, left: contextMenu.posX }}
               selectedItems={selected.length}
@@ -1076,7 +1082,7 @@ function App() {
           {helpModalActive ? <HelpModal /> : ""}
         </>
       )}
-      <Suspense fallback={<span>loading...</span>}>
+      <Suspense fallback={<LoaderComponent />}>
         <Canvas
           ref={canvasRef}
           orthographic={true}
@@ -1106,7 +1112,6 @@ function App() {
               translationSnap={0.01}
             />
           )}
-
           <Select
             multiple
             box
@@ -1123,7 +1128,6 @@ function App() {
             <TexturedPlane />
             {[...objectOnCanvas]}
           </Select>
-
           {showGrid ? (
             <Grid
               position={[0, 0, 0]}
@@ -1137,7 +1141,6 @@ function App() {
           ) : (
             ""
           )}
-
           <ambientLight args={[0xffffff]} intensity={2} />
           <pointLight
             args={[0xffffff]}
@@ -1147,11 +1150,15 @@ function App() {
           <Test />
           {/* <GizmoViewport /> */}
           {/* <Stats className="own-stats" /> */}
-          {/* <TravelingSalesman
-            sceneData={sceneData}
-            itemUUID={[5404, 5482, 5391, 5384]}
-            startPos={[-15, -30]}
-          /> */}
+          {salesman && mapDataLoaded ? (
+            <TravelingSalesman
+              sceneData={sceneData}
+              salesmanArray={salesmanArray}
+              setSalesmanArray={setSalesmanArray}
+            />
+          ) : (
+            ""
+          )}
 
           {/* {blocks &&
             blocks.length > 0 &&

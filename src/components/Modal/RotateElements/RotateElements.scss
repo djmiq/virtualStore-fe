@@ -13,4 +13,19 @@
   input {
     width: 50px;
   }
+
+  .close-modal-icon {
+    background-color: black;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    cursor: pointer;
+    transform: translate(50%, -50%);
+  }
 }

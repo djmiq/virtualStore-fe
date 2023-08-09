@@ -1,5 +1,4 @@
-import React, { useMemo } from "react";
-import * as THREE from "three";
+import React from "react";
 import { Line, Text } from "@react-three/drei";
 import { useRef } from "react";
 

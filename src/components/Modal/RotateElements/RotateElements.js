@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import "./RotateElements.scss";
 import * as THREE from "three";
 import { SaveConfigToAPI } from "../../models/SaveConfigToAPI";
+import { IoMdClose } from "react-icons/io";
 export const RotateElements = (props) => {
   const { setRotateElModal, selected, shopId, sceneData } = props;
   const selectedSortedByX = selected.sort((a, b) => {
@@ -51,6 +52,14 @@ export const RotateElements = (props) => {
         }}
       />
       °
+      <div
+        className="close-modal-icon"
+        onClick={() => {
+          setRotateElModal(false);
+        }}
+      >
+        <IoMdClose />
+      </div>
     </div>
   );
 };

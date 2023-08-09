@@ -37,7 +37,6 @@ export const SaveMapToAPI = (objects, shopId, scaleBackground, props) => {
       children.forEach((child) => {
         if (child.type === "Mesh") {
           if (child.uuid === "background-img-own") {
-            console.log(child);
             const blobImg =
               child.children[0].material.map.source.data.currentSrc;
             blobToBase64(blobImg);

@@ -9,11 +9,15 @@ import { TravelingSalesman2 } from "./components/TravelingSalesman/TravelingSale
 const router = createHashRouter([
   {
     path: "/:editMode/:shopId/:zoneId/:uids/:selectedId",
-    element: <App />,
+    element: <App salesman={false} />,
   },
   {
-    path: "/api/salesman/:pathId",
+    path: "/salesman/:shopId/:pathId/:id",
     element: <TravelingSalesman2 />,
+  },
+  {
+    path: "/salesman/:editMode/:shopId/:zoneId/:uids/:selectedId/:salesmanPathId/:salesmanId",
+    element: <App salesman={true} />,
   },
 ]);
 
