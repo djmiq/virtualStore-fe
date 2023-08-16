@@ -10,7 +10,6 @@ import {
   MapControls,
   Grid,
   useTexture,
-  Stats,
 } from "@react-three/drei";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { RightMenu } from "./components/RightMenu/RightMenu";
@@ -252,7 +251,6 @@ function App({ salesman }) {
           if (response.data.items) {
             setShopName(response.data.shopName);
             setBackgroundImage(response.data.image);
-            console.log(response.data.scale);
             setScaleBackground(response.data.scale);
             setBlocks(response.data.blocks);
             setZones(response.data.zones);
@@ -580,6 +578,7 @@ function App({ salesman }) {
           headers,
         })
         .then((response) => {
+          console.log(response.data);
           const responseData = response.data.items;
           const currentScene = sceneData.children[0].children;
           responseData.forEach((item) => {
@@ -588,13 +587,18 @@ function App({ salesman }) {
               .forEach((el) => {
                 el.material.color = new THREE.Color(item.dataColor);
                 el.material.emissive = new THREE.Color(item.dataColor);
-                el.children[0].text =
-                  item.uniqueId +
-                  "\n" +
-                  item.dataValue +
-                  " (" +
-                  item.dataPercent +
-                  "%)";
+                el.children[0].text = `${
+                  item.display0 && item.display0.length > 0
+                    ? item.display0 + "\n"
+                    : ""
+                } ${
+                  item.display1 && item.display1.length > 0
+                    ? item.display1 + "\n"
+                    : ""
+                } ${
+                  item.display2 && item.display2.length > 0 ? item.display2 : ""
+                }`;
+                el.children[0].fontSize = response.data.fontSize / 100;
               });
           });
           setDataLoading(false);
@@ -1226,12 +1230,6 @@ function App({ salesman }) {
               sceneData={sceneData}
             />
           )}
-          {filterModal && (
-            <FilterModal
-              filterModal={filterModal}
-              setFilterModal={setFilterModal}
-            />
-          )}
 
           {scaleBackgroundModal && scaleBackgroundMode && (
             <ScaleBackgroundModal
@@ -1250,6 +1248,12 @@ function App({ salesman }) {
           setContextMenuAction={setContextMenuAction}
           setObjectOnCanvas={setObjectOnCanvas}
           allObjects={allObjects}
+        />
+      )}
+      {filterModal && (
+        <FilterModal
+          filterModal={filterModal}
+          setFilterModal={setFilterModal}
         />
       )}
     </div>
