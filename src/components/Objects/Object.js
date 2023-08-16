@@ -57,29 +57,29 @@ export const Object = (props) => {
           </Text>
         }
         {
-          <Line
-            color="black"
-            lineWidth={1}
-            opacity={0.5}
-            points={[
-              [
-                -allObjects[props.shape].parameters.width / 2 + 0.01,
-                -allObjects[props.shape].parameters.height / 2,
-                allObjects[props.shape].parameters.depth / 2 + 0.0005,
-              ],
-              [
-                allObjects[props.shape].parameters.width / 2 - 0.01,
-                -allObjects[props.shape].parameters.height / 2,
-                allObjects[props.shape].parameters.depth / 2 + 0.0005,
-              ],
-            ]}
-          />
+          // <Line
+          //   color="white"
+          //   lineWidth={1}
+          //   opacity={0.5}
+          //   points={[
+          //     [
+          //       -allObjects[props.shape].parameters.width / 2 + 0.01,
+          //       -allObjects[props.shape].parameters.height / 2,
+          //       allObjects[props.shape].parameters.depth / 2 + 0.0005,
+          //     ],
+          //     [
+          //       allObjects[props.shape].parameters.width / 2 - 0.01,
+          //       -allObjects[props.shape].parameters.height / 2,
+          //       allObjects[props.shape].parameters.depth / 2 + 0.0005,
+          //     ],
+          //   ]}
+          // />
         }
         {
           <Line
-            color="black"
+            color="white"
             lineWidth={sideBorder === "Lewa" ? 5 : 1}
-            opacity={sideBorder === "Lewa" ? 1 : 0.5}
+            opacity={sideBorder === "Lewa" ? 1 : 0.25}
             points={[
               [
                 -allObjects[props.shape].parameters.width / 2,
@@ -96,9 +96,9 @@ export const Object = (props) => {
         }
         {
           <Line
-            color="black"
+            color="white"
             lineWidth={sideBorder === "Prawa" ? 5 : 1}
-            opacity={sideBorder === "Prawa" ? 1 : 0.5}
+            opacity={sideBorder === "Prawa" ? 1 : 0.25}
             points={[
               [
                 allObjects[props.shape].parameters.width / 2,
