@@ -51,6 +51,7 @@ import { SplitModal } from "./components/Modal/SplitModal/SplitModal";
 import { RightAdvancedMenu } from "./components/RightAdvancedMenu/RightAdvancedMenu";
 import { HelpModal } from "./components/Modal/HelpModal/HelpModal";
 import { GetAllItems } from "./components/models/GetAllItems";
+import { getMapData } from "./components/models/GetMapData";
 
 // function Instances({ count = 50000, temp = new THREE.Object3D() }) {
 //   const ref = useRef();
@@ -138,6 +139,9 @@ function App({ salesman }) {
   const [dataLoading, setDataLoading] = useState(false);
   const [mapSettingPosition, setMapSettingPosition] = useState(false);
   const [salesmanArray, setSalesmanArray] = useState([]);
+  let cameraPosition = null;
+  let cameraRotation = null;
+  let cameraZoom = null;
 
   const allItems = GetAllItems(sceneData);
 
@@ -254,6 +258,9 @@ function App({ salesman }) {
             setScaleBackground(response.data.scale);
             setBlocks(response.data.blocks);
             setZones(response.data.zones);
+            cameraPosition = response.data.cameraSettings?.position;
+            cameraRotation = response.data.cameraSettings?.rotation;
+            cameraZoom = response.data.cameraSettings?.zoom;
             if (response.data.items && response.data.items.length > 0) {
               response.data.items.forEach((item, key) => {
                 // MIN X
@@ -358,7 +365,7 @@ function App({ salesman }) {
         }
       })
       .then(() => {
-        if (controlsRef) {
+        if (controlsRef && !cameraPosition && !cameraRotation && !cameraZoom) {
           let camera = controlsRef.current.object;
           if (camera.position) {
             let pointX = (minX + maxX) / 2 / 100;
@@ -404,6 +411,11 @@ function App({ salesman }) {
             controlsRef.current.update();
             setStarted2dPosition(controlsRef.current);
           }
+        } else {
+          let camera = controlsRef.current.object;
+          camera.position.copy(cameraPosition);
+          camera.rotation.y = THREE.MathUtils.degToRad(cameraRotation);
+          camera.zoom = cameraZoom;
         }
       });
   };
@@ -497,7 +509,12 @@ function App({ salesman }) {
   };
 
   const setSelectedHandle = (event) => {
-    if (editMode === "2" || editMode === "1" || editMode === "0") {
+    if (
+      editMode === "3" ||
+      editMode === "2" ||
+      editMode === "1" ||
+      editMode === "0"
+    ) {
       let copySelected = [];
       let uuidSelected = [];
       if (event.length > 0) {
@@ -578,7 +595,6 @@ function App({ salesman }) {
           headers,
         })
         .then((response) => {
-          console.log(response.data);
           const responseData = response.data.items;
           const currentScene = sceneData.children[0].children;
           responseData.forEach((item) => {
@@ -813,7 +829,12 @@ function App({ salesman }) {
     if (e.keyCode === 83 && e.altKey) {
       let camera = controlsRef.current.object;
       const body = {
-        position: camera.position,
+        shopId: shopId,
+        cameraSettings: {
+          position: camera.position,
+          rotation: camera.rotation,
+          zoom: camera.zoom,
+        },
       };
       axios
         .post(API_URL + "/VirtualStore/postElements", body)
@@ -917,6 +938,12 @@ function App({ salesman }) {
       setTransformControlsMode("translate");
     }
   };
+
+  useEffect(() => {
+    if (editMode === "3") {
+      getMapData(setBackgroundImage, setScaleBackground, shopId);
+    }
+  }, [mapDataLoaded, editMode, shopId]);
 
   // console.log("Render", appRender.current);
   return (

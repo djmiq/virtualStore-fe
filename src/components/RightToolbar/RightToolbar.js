@@ -12,6 +12,7 @@ import axios from "axios";
 import { API_URL } from "../../env";
 import { toast } from "react-toastify";
 import { SaveMapToAPI } from "../models/SaveMapToAPI";
+import { getMapData } from "../models/GetMapData";
 
 export const RightToolbar = (props) => {
   const {
@@ -39,26 +40,6 @@ export const RightToolbar = (props) => {
     setAddItemModalOpen(true);
   };
 
-  const getMapData = () => {
-    const body = {
-      mapAlso: true,
-      shopId: shopId,
-    };
-    let headers = {
-      "Content-Type": "application/json",
-    };
-    axios
-      .post(API_URL + "/VirtualStore/map", JSON.stringify(body), { headers })
-      .then((response) => {
-        if (response.data.status.success) {
-          setBackgroundImage(response.data.image);
-          setScaleBackground(response.data.scale);
-        } else {
-          toast(response.data.status.message, { type: "error" });
-        }
-      });
-  };
-
   return (
     <div className="top-menu-container">
       <div
@@ -70,7 +51,9 @@ export const RightToolbar = (props) => {
       </div>
       <div
         className={`item disabled`}
-        onClick={() => getMapData()}
+        onClick={() =>
+          getMapData(setBackgroundImage, setScaleBackground, shopId)
+        }
         id="map-icon"
       >
         <BiSpreadsheet />
