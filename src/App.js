@@ -50,8 +50,8 @@ import { ScaleBackgroundModal } from "./components/Modal/ScaleBackgroundModal/Sc
 import { SplitModal } from "./components/Modal/SplitModal/SplitModal";
 import { RightAdvancedMenu } from "./components/RightAdvancedMenu/RightAdvancedMenu";
 import { HelpModal } from "./components/Modal/HelpModal/HelpModal";
-import { GetAllItems } from "./components/models/GetAllItems";
 import { getMapData } from "./components/models/GetMapData";
+import useExtraReportData from "./components/Hooks/useExtraReportData";
 
 // function Instances({ count = 50000, temp = new THREE.Object3D() }) {
 //   const ref = useRef();
@@ -81,8 +81,7 @@ import { getMapData } from "./components/models/GetMapData";
 //     </instancedMesh>
 //   );
 // }
-
-function App({ salesman }) {
+const App = ({ salesman }) => {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
   const [leftMenuOpened, setLeftMenuOpened] = useState(false);
   const [backgroundImage, setBackgroundImage] = useState();
@@ -107,7 +106,7 @@ function App({ salesman }) {
   const [itemEdited, setItemEdited] = useState(false);
   const [view2D, setView2D] = useState(true);
   const [filterModal, setFilterModal] = useState(null);
-  const [dataType, setDataType] = useState();
+  const [dataType, setDataType] = useState(null);
   const [stepModal, setStepModal] = useState(false);
   const [contextMenu, setContextMenu] = useState({});
   const [contextMenuAction, setContextMenuAction] = useState();
@@ -139,22 +138,24 @@ function App({ salesman }) {
   const [dataLoading, setDataLoading] = useState(false);
   const [mapSettingPosition, setMapSettingPosition] = useState(false);
   const [salesmanArray, setSalesmanArray] = useState([]);
+
   let cameraPosition = null;
   let cameraRotation = null;
   let cameraZoom = null;
-
-  const allItems = GetAllItems(sceneData);
 
   const mapRotation = useRef();
 
   appRender.current++;
 
-  const { shopId } = useParams();
-  const { uids } = useParams();
+  const { shopId, uids, editMode, selectedId, zoneId, reportId } = useParams();
+
   const arrayUids = uids.split(",");
-  const { editMode } = useParams();
-  const { selectedId } = useParams();
-  const { zoneId } = useParams();
+
+  const { extraReportData, fontSize, setColorsAndTexts } = useExtraReportData(
+    setDataLoading,
+    reportId !== "0" ? reportId : dataType,
+    sceneData
+  );
 
   function TexturedPlane() {
     const planeRef = useRef();
@@ -580,47 +581,16 @@ function App({ salesman }) {
   }, [rotate15degMode]);
 
   useEffect(() => {
-    if (dataType) {
-      const body = {
-        shopId: shopId,
-        dataType: dataType,
-      };
-      const headers = {
-        "Content-Type": "application/json",
-      };
-      setDataLoading(true);
-      setDataType(null);
-      axios
-        .post(API_URL + "/VirtualStore/getData", JSON.stringify(body), {
-          headers,
-        })
-        .then((response) => {
-          const responseData = response.data.items;
-          const currentScene = sceneData.children[0].children;
-          responseData.forEach((item) => {
-            currentScene
-              .filter((el) => el.uuid === item.uniqueId)
-              .forEach((el) => {
-                el.material.color = new THREE.Color(item.dataColor);
-                el.material.emissive = new THREE.Color(item.dataColor);
-                el.children[0].text = `${
-                  item.display0 && item.display0.length > 0
-                    ? item.display0 + "\n"
-                    : ""
-                } ${
-                  item.display1 && item.display1.length > 0
-                    ? item.display1 + "\n"
-                    : ""
-                } ${
-                  item.display2 && item.display2.length > 0 ? item.display2 : ""
-                }`;
-                el.children[0].fontSize = response.data.fontSize / 100;
-              });
-          });
-          setDataLoading(false);
-        });
+    if (dataType !== null) {
+      setColorsAndTexts(sceneData, extraReportData, fontSize);
     }
   }, [dataType]);
+
+  useEffect(() => {
+    if (sceneData && extraReportData && extraReportData.length > 0) {
+      setColorsAndTexts(sceneData, extraReportData, fontSize);
+    }
+  }, [sceneData, extraReportData]);
 
   useEffect(() => {
     document.addEventListener("click", (e) => {
@@ -632,6 +602,7 @@ function App({ salesman }) {
       }
     });
   }, []);
+
   useEffect(() => {
     if (contextMenuAction === "copyToLeft") {
       copyElementToLeft(...selected, {
@@ -838,7 +809,6 @@ function App({ salesman }) {
       };
       axios
         .post(API_URL + "/VirtualStore/postElements", body)
-        .then((res) => console.log(res));
     }
   }
 
@@ -945,7 +915,6 @@ function App({ salesman }) {
     }
   }, [mapDataLoaded, editMode, shopId]);
 
-  // console.log("Render", appRender.current);
   return (
     <div className="App">
       {!mapDataLoaded && <LoaderComponent />}
@@ -977,6 +946,22 @@ function App({ salesman }) {
           />
           <TopBar shopname={shopName} zones={zones} />
         </>
+      )}
+
+      {editMode === "3" || editMode === "2" ? (
+        <>
+          <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
+          <LeftMenuComponent
+            leftMenuOpened={leftMenuOpened}
+            setLeftMenuOpened={setLeftMenuOpened}
+            setAddItemModalOpen={setAddItemModalOpen}
+            sceneData={sceneData}
+            setFilterModal={setFilterModal}
+            setDataType={setDataType}
+          />
+        </>
+      ) : (
+        ""
       )}
 
       {editMode === "2" && (
@@ -1047,16 +1032,6 @@ function App({ salesman }) {
               </button>
             </div>
           )}
-
-          <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
-          <LeftMenuComponent
-            leftMenuOpened={leftMenuOpened}
-            setLeftMenuOpened={setLeftMenuOpened}
-            setAddItemModalOpen={setAddItemModalOpen}
-            sceneData={sceneData}
-            setFilterModal={setFilterModal}
-            setDataType={setDataType}
-          />
 
           <ToastContainer position="top-right" autoClose={2500} />
 
@@ -1285,6 +1260,6 @@ function App({ salesman }) {
       )}
     </div>
   );
-}
+};
 
 export default App;

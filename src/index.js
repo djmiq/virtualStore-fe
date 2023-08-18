@@ -8,7 +8,7 @@ import { TravelingSalesman2 } from "./components/TravelingSalesman/TravelingSale
 
 const router = createHashRouter([
   {
-    path: "/:editMode/:shopId/:zoneId/:uids/:selectedId",
+    path: "/:editMode/:shopId/:zoneId/:uids/:selectedId/:reportId",
     element: <App salesman={false} />,
   },
   {
@@ -16,7 +16,7 @@ const router = createHashRouter([
     element: <TravelingSalesman2 />,
   },
   {
-    path: "/salesman/:editMode/:shopId/:zoneId/:uids/:selectedId/:salesmanPathId/:salesmanId",
+    path: "/salesman/:editMode/:shopId/:zoneId/:uids/:selectedId/:salesmanPathId/:salesmanId/:reportId/",
     element: <App salesman={true} />,
   },
 ]);
