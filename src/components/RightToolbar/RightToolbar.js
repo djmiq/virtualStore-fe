@@ -13,6 +13,7 @@ import { API_URL } from "../../env";
 import { toast } from "react-toastify";
 import { SaveMapToAPI } from "../models/SaveMapToAPI";
 import { getMapData } from "../models/GetMapData";
+import { FaMapPin } from "react-icons/fa";
 
 export const RightToolbar = (props) => {
   const {
@@ -32,6 +33,8 @@ export const RightToolbar = (props) => {
     setMapLoading,
     setHelpModalActive,
     setScaleModal,
+    setSettingPOK,
+    settingPOK,
   } = props;
 
   let { shopId } = useParams();
@@ -57,6 +60,13 @@ export const RightToolbar = (props) => {
         id="map-icon"
       >
         <BiSpreadsheet />
+      </div>
+      <div
+        className={`item ${settingPOK ? "active" : "disabled"}`}
+        onClick={() => setSettingPOK(!settingPOK)}
+        id="pok-icon"
+      >
+        <FaMapPin />
       </div>
       <div
         className={`item separator ${
@@ -115,6 +125,7 @@ export const RightToolbar = (props) => {
             shopId: shopId,
             sceneData: sceneData,
             setItemEdited: props.setItemEdited,
+            setMapLoading: setMapLoading
           });
           SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
             setMapDataLoaded: setMapDataLoaded,
@@ -195,6 +206,11 @@ export const RightToolbar = (props) => {
         place="left"
         html="<b>Cofnij zmianę</b><i> <br> Cofnij ostatnio wprowadzoną zmianę.<br>
         Możesz użyć także skrótu <strong>CTRL + Z</strong> aby cofnąć zmianę.</i>"
+      />
+      <ReactTooltip
+        anchorId="pok-icon"
+        place="left"
+        html="<b>Ustaw punkt POK</b><i>"
       />
     </div>
   );

@@ -47,7 +47,11 @@ export const SplitModal = (props) => {
         department: item.department,
         shape: item.objectName,
         color: item.color,
-        position: [item.x / 100, item.z / 100 + item.h / 100 / 2, item.y / 100],
+        position: [
+          item.x / 100,
+          item.z / 100 + item.h / 100 / 2,
+          (item.y / 100) * -1,
+        ],
         shelfs: item.shelfs,
         allObjects: allObjects,
         editMode: editMode,

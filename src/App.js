@@ -10,6 +10,13 @@ import {
   MapControls,
   Grid,
   useTexture,
+  Line,
+  Circle,
+  Text,
+  Stats,
+  PerspectiveCamera,
+  Lightformer,
+  SpotLight,
 } from "@react-three/drei";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { RightMenu } from "./components/RightMenu/RightMenu";
@@ -45,13 +52,20 @@ import { Switcher3D } from "./components/Switcher3D";
 import { RotateElements } from "./components/Modal/RotateElements/RotateElements";
 import { SaveMapToAPI } from "./components/models/SaveMapToAPI";
 import { LoaderComponent } from "./components/Modal/Loader/LoaderComponent";
-import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSalesman";
 import { ScaleBackgroundModal } from "./components/Modal/ScaleBackgroundModal/ScaleBackgroundModal";
 import { SplitModal } from "./components/Modal/SplitModal/SplitModal";
 import { RightAdvancedMenu } from "./components/RightAdvancedMenu/RightAdvancedMenu";
 import { HelpModal } from "./components/Modal/HelpModal/HelpModal";
 import { getMapData } from "./components/models/GetMapData";
 import useExtraReportData from "./components/Hooks/useExtraReportData";
+import data from "./data/coordinates.json";
+import GetClickedCoords from "./components/Camera/GetClickedCoords";
+import Floor from "./components/Objects/Floor";
+import POK from "./components/Objects/POK";
+import { Path, InterpolatedPath } from "./components/Objects/Path";
+import { Label } from "./components/Objects/Label";
+import { DeleteObject } from "./components/Objects/DeleteObjects";
+import moment from "moment";
 
 // function Instances({ count = 50000, temp = new THREE.Object3D() }) {
 //   const ref = useRef();
@@ -81,6 +95,57 @@ import useExtraReportData from "./components/Hooks/useExtraReportData";
 //     </instancedMesh>
 //   );
 // }
+
+function PathVisualizer({ data }) {
+  const [points, setPoints] = useState([]);
+
+  useEffect(() => {
+    let points = [];
+    data.forEach((item) => {
+      points.push([item.startPoint[0] / 100, 2, item.startPoint[1] / 100]);
+      if (item.path) {
+        item.path.forEach((path) => {
+          points.push([path[0] / 100, 2, path[1] / 100]);
+        });
+      }
+    });
+    setPoints(points);
+  }, []);
+  return (
+    <>
+      {points && points.length > 0 && (
+        <Line
+          points={points} // Array of points, Array<Vector3 | Vector2 | [number, number, number] | [number, number] | number>
+          color="black" // Default
+          lineWidth={2} // In pixels (default)
+          // segments // If true, renders a THREE.LineSegments2. Otherwise, renders a THREE.Line2
+          dashed={false} // Default
+        />
+      )}
+
+      {data && data.length > 0 && (
+        <>
+          {data.map((item) => {
+            return (
+              <mesh
+                position={[
+                  item.startPoint[0] / 100,
+                  2.01,
+                  item.startPoint[1] / 100,
+                ]}
+                rotation={[-Math.PI / 2, 0, 0]}
+              >
+                <Circle args={[0.5, 32]} material-color="black" />
+                <Text fontSize={0.5}>{item.lp}</Text>
+              </mesh>
+            );
+          })}
+        </>
+      )}
+    </>
+  );
+}
+
 const App = ({ salesman }) => {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
   const [leftMenuOpened, setLeftMenuOpened] = useState(false);
@@ -138,16 +203,35 @@ const App = ({ salesman }) => {
   const [dataLoading, setDataLoading] = useState(false);
   const [mapSettingPosition, setMapSettingPosition] = useState(false);
   const [salesmanArray, setSalesmanArray] = useState([]);
+  const [settingPOK, setSettingPOK] = useState(false);
+  const [POKposition, setPOKposition] = useState(null);
+  const [centerMap, setCenterMap] = useState([0, 0]);
+  const [floorDimensions, setFloorDimensions] = useState([1, 1]);
+  const [settingCameraZoom, setSettingCameraZoom] = useState(false);
+  const [arrayItemsToRemove, setArrayItemsToRemove] = useState([]);
+  const [arrayItemsToAdd, setArrayItemsToAdd] = useState([]);
+  const [stepToBack, setStepToBack] = useState(1);
 
   let cameraPosition = null;
   let cameraRotation = null;
   let cameraZoom = null;
 
+  const cameraRef = useRef();
+
   const mapRotation = useRef();
 
   appRender.current++;
 
-  const { shopId, uids, editMode, selectedId, zoneId, reportId } = useParams();
+  const {
+    shopId,
+    uids,
+    editMode,
+    selectedId,
+    zoneId,
+    reportId,
+    salesmanPathId,
+    salesmanId,
+  } = useParams();
 
   const arrayUids = uids.split(",");
 
@@ -194,24 +278,177 @@ const App = ({ salesman }) => {
     }
   }
 
+  const splitElements = (element, slices) => {
+    const body = {
+      shopId: shopId,
+      elementToSplit: {
+        uuid: element,
+        parts: slices,
+      },
+    };
+    axios
+      .post(API_URL + "/VirtualStore/postElements", body)
+      .then((response) => {
+        const responsedElements = response.data.items;
+        // delete each element:
+        deleteObject(responsedElements, {
+          shopId: shopId,
+          objectOnCanvas: objectOnCanvas,
+          setObjectOnCanvas: setObjectOnCanvas,
+          setSelected: setSelected,
+        });
+        // add new elements:
+        axios
+          .get(API_URL + "/VirtualStore/getCatalogue")
+          .then((response) => {
+            if (response.data.status.success) {
+              const data = response.data.catalogueRows;
+
+              setCatalogueRows(response.data.catalogueRows);
+              let allObjects2 = {};
+              data.forEach((item) => {
+                if (editMode === "2") {
+                  allObjects2[item.name] = new THREE.BoxGeometry(
+                    item.width / 100,
+                    item.height / 100 / 2,
+                    item.depth / 100
+                  );
+                } else {
+                  allObjects2[item.name] = new THREE.BoxGeometry(
+                    item.width / 100 - 0.1,
+                    item.height / 100 / 2,
+                    item.depth / 100 - 0.1
+                  );
+                }
+              });
+              setAllObjects(allObjects2);
+            } else {
+              toast(response.data.status.message, { type: "error" });
+            }
+          })
+          .then(() => {});
+
+        setTimeout(() => {
+          responsedElements.forEach((item) => {
+            AddItemToCanvas({
+              setObjectOnCanvas,
+              catalogue: catalogueRows,
+              key: item.uniqueId,
+              rX: item.rX,
+              rY: item.rY,
+              rZ: item.rZ,
+              uniqueId: item.uniqueId,
+              shapeId: item.shapeId,
+              address: item.address,
+              department: item.department,
+              shape: item.objectName,
+              color: item.color,
+              position: [
+                item.x / 100,
+                item.z / 100 + item.h / 100 / 4,
+                (item.y / 100) * -1,
+              ],
+              shelfs: item.shelfs,
+              allObjects: allObjects,
+              editMode: editMode,
+              rotation: item.rotation,
+              controlsRef: controlsRef.current,
+              x1: item.x1_frame,
+              x2: item.x2_frame,
+              y1: item.y1_frame,
+              y2: item.y2_frame,
+              attributes: item.attributes,
+            });
+          });
+        }, 2500);
+      });
+  };
+
+  const resetElementAddress = (element) => {
+    const body = {
+      shopId: shopId,
+      items: [
+        {
+          uniqueId: element.uuid,
+          address: "ELEMENT",
+        },
+      ],
+    };
+
+    const headers = {
+      "Content-Type": "application/json",
+    };
+    // console.log(JSON.stringify(body));
+    axios
+      .post(API_URL + "/VirtualStore/postElements", JSON.stringify(body), {
+        headers,
+      })
+      .then((response) => {
+        if (response.data.status.success) {
+          // search object on Canvas
+          const items = response.data.items;
+          deleteObject(items, {
+            shopId: shopId,
+            objectOnCanvas: objectOnCanvas,
+            setObjectOnCanvas: setObjectOnCanvas,
+            setSelected: setSelected,
+          });
+          setTimeout(() => {
+            items.forEach((item) => {
+              AddItemToCanvas({
+                setObjectOnCanvas,
+                catalogue: catalogueRows,
+                key: item.uniqueId,
+                rX: item.rX,
+                rY: item.rY,
+                rZ: item.rZ,
+                uniqueId: item.uniqueId,
+                shapeId: item.shapeId,
+                address: item.address,
+                department: item.department,
+                shape: item.objectName,
+                color: item.color,
+                position: [
+                  item.x / 100,
+                  item.z / 100 + item.h / 100 / 4,
+                  (item.y / 100) * -1,
+                ],
+                shelfs: item.shelfs,
+                allObjects: allObjects,
+                editMode: editMode,
+                rotation: item.rotation,
+                controlsRef: controlsRef.current,
+                x1: item.x1_frame,
+                x2: item.x2_frame,
+                y1: item.y1_frame,
+                y2: item.y2_frame,
+                attributes: item.attributes,
+              });
+            });
+          }, 2500);
+        }
+      });
+  };
+
   const getCatalogueRows = () => {
     axios.get(API_URL + "/VirtualStore/getCatalogue").then((response) => {
       if (response.data.status.success) {
         const data = response.data.catalogueRows;
+
         setCatalogueRows(response.data.catalogueRows);
         let allObjects2 = {};
         data.forEach((item) => {
           if (editMode === "2") {
             allObjects2[item.name] = new THREE.BoxGeometry(
               item.width / 100,
-              item.height / 100,
+              item.height / 100 / 2,
               item.depth / 100
             );
           } else {
             allObjects2[item.name] = new THREE.BoxGeometry(
-              item.width / 100 - response.data.gapWidth,
-              item.height / 100,
-              item.depth / 100 - response.data.gapLength
+              item.width / 100 - 0.1,
+              item.height / 100 / 2,
+              item.depth / 100 - 0.1
             );
           }
         });
@@ -245,6 +482,11 @@ const App = ({ salesman }) => {
     let maxX;
     let minY;
     let maxY;
+
+    let minX1;
+    let maxX1;
+    let minY2;
+    let maxY2;
     let color;
 
     axios
@@ -252,7 +494,10 @@ const App = ({ salesman }) => {
         headers,
       })
       .then((response) => {
+        // console.log(sceneData?.children?.length);
         if (response.data.status.success) {
+          setPOKposition([response.data.pokX, response.data.pokY]);
+
           if (response.data.items) {
             setShopName(response.data.shopName);
             setBackgroundImage(response.data.image);
@@ -266,42 +511,44 @@ const App = ({ salesman }) => {
               response.data.items.forEach((item, key) => {
                 // MIN X
                 if (minX) {
-                  if (minX > item.x) {
-                    minX = item.x;
+                  if (minX > item.x1_frame) {
+                    minX = item.x1_frame;
                   }
                 } else {
-                  minX = item.x;
+                  minX = item.x1_frame;
                 }
                 // MAX X
                 if (maxX) {
-                  if (maxX < item.x) {
-                    maxX = item.x;
+                  if (maxX < item.x2_frame) {
+                    maxX = item.x2_frame;
                   }
                 } else {
-                  maxX = item.x;
+                  maxX = item.x2_frame;
                 }
                 // MIN Y
                 if (minY) {
-                  if (minY > item.y) {
-                    minY = item.y;
+                  if (minY > item.y1_frame) {
+                    minY = item.y1_frame;
                   }
                 } else {
-                  minY = item.y;
+                  minY = item.y1_frame;
                 }
                 // MAX Y
                 if (maxY) {
-                  if (maxY < item.y) {
-                    maxY = item.y;
+                  if (maxY < item.y2_frame) {
+                    maxY = item.y2_frame;
                   }
                 } else {
-                  maxY = item.y;
+                  maxY = item.y2_frame;
                 }
+
                 if (Number(selectedId) === item.uniqueId) {
                   color = "000000";
                 } else {
                   color = item.color;
                 }
 
+                // if (sceneData?.children?.length === undefined) {
                 AddItemToCanvas({
                   setObjectOnCanvas,
                   catalogue: catalogueRows,
@@ -317,8 +564,8 @@ const App = ({ salesman }) => {
                   color: color,
                   position: [
                     item.x / 100,
-                    item.z / 100 + item.h / 100 / 2,
-                    item.y / 100,
+                    item.z / 100 + item.h / 100 / 4,
+                    (item.y / 100) * -1,
                   ],
                   shelfs: item.shelfs,
                   allObjects: allObjects,
@@ -331,11 +578,13 @@ const App = ({ salesman }) => {
                   y2: item.y2_frame,
                   attributes: item.attributes,
                 });
+
                 if (key === response.data.items.length - 1) {
                   setTimeout(() => {
                     setMapDataLoaded(true);
                   }, 2000);
                 }
+                // }
               });
 
               // const groupedRotation = _.groupBy(
@@ -366,72 +615,45 @@ const App = ({ salesman }) => {
         }
       })
       .then(() => {
-        if (controlsRef && !cameraPosition && !cameraRotation && !cameraZoom) {
-          let camera = controlsRef.current.object;
-          if (camera.position) {
-            let pointX = (minX + maxX) / 2 / 100;
-            let pointY = (minY + maxY) / 2 / 100;
-            const point = new THREE.Vector3(
-              isNaN(pointX) ? 0 : pointX,
-              100,
-              isNaN(pointY) ? 0 : pointY
-            );
-            const point2 = new THREE.Vector3(
-              isNaN(pointX) ? 0 : pointX,
-              0,
-              isNaN(pointY) ? 0 : pointY
-            );
-            camera.position.copy(point);
-            camera.lookAt(point.x, 0, -point.y);
-            if (editMode === "0") {
-              if (Math.abs(mapRotation.current) === 0) {
-                camera.up.set(0, 1, 0);
-              } else if (mapRotation.current === 90) {
-                camera.up.set(-1, 0, 0);
-              } else if (Math.abs(mapRotation.current) === 180) {
-                camera.up.set(0, -1, 0);
-              } else if (mapRotation.current === -90) {
-                camera.up.set(1, 0, 0);
-              }
-            }
-
-            camera.updateProjectionMatrix();
-            camera.updateMatrix();
-            zoom.current = Math.min(
-              (camera.left * 2) / (maxX - minY),
-              (camera.top * 2) / (maxY - minY)
-            );
-            if (zoom.current < 0) {
-              zoom.current = zoom.current * 55 * -1;
-            } else {
-              zoom.current = 100;
-            }
-            setMyZoom(zoom.current);
-            camera.zoom = zoom.current;
-            controlsRef.current.target.copy(point2);
-            controlsRef.current.update();
-            setStarted2dPosition(controlsRef.current);
-          }
-        } else {
-          let camera = controlsRef.current.object;
-          camera.position.copy(cameraPosition);
-          camera.rotation.y = THREE.MathUtils.degToRad(cameraRotation);
-          camera.zoom = cameraZoom;
-        }
+        let pointX = (minX + maxX) / 2 / 100;
+        let pointY = (minY + maxY) / 2 / 100;
+        setCenterMap([pointX, -1 * pointY]);
+        const width = maxX - minX;
+        const height = maxY - minY;
+        setFloorDimensions([width / 100, (height / 100) * -1]);
       });
   };
 
   const Test = (scene) => {
     const state = useThree((state) => state.scene);
+    const { camera } = useThree();
     if (selected.length === 0 && state.children) {
       state.children.forEach((el) => {
         if (el.type === "Group") {
           let groupItems = el.children;
           groupItems.forEach((mesh) => {
-            if (mesh.material.wireframe) {
+            if (mesh.material && mesh.material.wireframe) {
               mesh.material.wireframe = false;
             }
           });
+        } else if (
+          el.type === "Mesh" &&
+          el.uuid === "floor" &&
+          !settingCameraZoom
+        ) {
+          const box = new THREE.Box3().setFromObject(el);
+          const center = box.getCenter(new THREE.Vector3());
+          const distance = box.getSize(new THREE.Vector3()).length();
+
+          camera.position.copy(center);
+          camera.position.y += distance;
+          camera.lookAt(center);
+          // Aktualizuj rendering
+          camera.updateProjectionMatrix();
+
+          setTimeout(() => {
+            setSettingCameraZoom(true);
+          }, 1000);
         }
       });
     }
@@ -550,7 +772,6 @@ const App = ({ salesman }) => {
         }
       }
       setSelected(copySelected);
-      // console.log(uuidSelected.join(","));
     }
   };
 
@@ -713,14 +934,14 @@ const App = ({ salesman }) => {
     }
 
     // COPY ELEMENTS:
-    if (e.keyCode === 67) {
+    if (e.keyCode === 67 && !advancedMenuActive) {
       if (e.ctrlKey) {
         copyElements.current = selected;
       }
     }
 
     // PASTE ELEMENTS:
-    if (e.keyCode === 86) {
+    if (e.keyCode === 86 && !advancedMenuActive) {
       if (e.ctrlKey) {
         CopingGroupElements(copyElements.current, {
           shopId: shopId,
@@ -747,6 +968,27 @@ const App = ({ salesman }) => {
           setMapDataLoaded: setMapDataLoaded,
           setMapLoading: setMapLoading,
         });
+      }
+    }
+
+    // BACK ELEMENTS ON CTRL + Z:
+    if (e.keyCode === 90) {
+      if (e.ctrlKey) {
+        setStepToBack(stepToBack + 1);
+
+        const body = {
+          shopId: shopId,
+          dateTime: new Date(moment().subtract(1, "minutes")).toISOString(),
+        };
+
+        axios
+          .post(API_URL + "/VirtualStore/postHistoryBack", body)
+          .then((response) => {
+            if (response.data.success) {
+              // reload app
+              window.location.reload();
+            }
+          });
       }
     }
 
@@ -786,16 +1028,6 @@ const App = ({ salesman }) => {
       moveItems("right", 1);
     }
 
-    // CTRL + Z
-    if (e.keyCode === 90 && e.ctrlKey) {
-      deleteObject(pastedElements, {
-        shopId: shopId,
-        objectOnCanvas: objectOnCanvas,
-        setObjectOnCanvas: setObjectOnCanvas,
-        setSelected: setSelected,
-      });
-    }
-
     // ALT + S: Zapis pozycji kamery
     if (e.keyCode === 83 && e.altKey) {
       let camera = controlsRef.current.object;
@@ -807,8 +1039,7 @@ const App = ({ salesman }) => {
           zoom: camera.zoom,
         },
       };
-      axios
-        .post(API_URL + "/VirtualStore/postElements", body)
+      axios.post(API_URL + "/VirtualStore/postElements", body);
     }
   }
 
@@ -875,6 +1106,24 @@ const App = ({ salesman }) => {
     }
   }, [selected]);
 
+  useEffect(() => {
+    if (settingPOK) {
+      const body = {
+        pokX: POKposition ? Number(POKposition[0]).toFixed(0) : 0,
+        pokY: POKposition ? Number(POKposition[1]).toFixed(0) : 0,
+        shopId: shopId,
+      };
+      axios.post(API_URL + "/VirtualStore/postPok", body).then((response) => {
+        if (response.data.success) {
+          setPOKposition([
+            Number(POKposition[0]).toFixed(0),
+            Number(POKposition[1]).toFixed(0),
+          ]);
+        }
+      });
+    }
+  }, [POKposition]);
+
   const saveScale = () => {
     const AllItems = sceneData.children[0].children;
     let scaleElement = [];
@@ -915,8 +1164,65 @@ const App = ({ salesman }) => {
     }
   }, [mapDataLoaded, editMode, shopId]);
 
+  useEffect(() => {
+    const copy = [...arrayItemsToRemove];
+    if (arrayItemsToRemove && arrayItemsToRemove.length > 0) {
+      deleteObject(arrayItemsToRemove, {
+        shopId: shopId,
+        objectOnCanvas: objectOnCanvas,
+        setObjectOnCanvas: setObjectOnCanvas,
+        setSelected: setSelected,
+      });
+      setArrayItemsToRemove([]);
+      setTimeout(() => {
+        setArrayItemsToAdd(copy);
+      }, 2000);
+    }
+  }, [arrayItemsToRemove]);
+
+  useEffect(() => {
+    if (arrayItemsToAdd && arrayItemsToAdd.length > 0) {
+      arrayItemsToAdd.forEach((item) => {
+        AddItemToCanvas({
+          setObjectOnCanvas,
+          catalogue: catalogueRows,
+          key: item.uniqueId,
+          rX: item.rX,
+          rY: item.rY,
+          rZ: item.rZ,
+          uniqueId: item.uniqueId,
+          shapeId: item.shapeId,
+          address: item.address,
+          department: item.department,
+          shape: item.objectName,
+          color: item.color,
+          position: [
+            item.x / 100,
+            item.z / 100 + item.h / 100 / 4,
+            (item.y / 100) * -1,
+          ],
+          shelfs: item.shelfs,
+          allObjects: allObjects,
+          editMode: editMode,
+          rotation: item.rotation,
+          controlsRef: controlsRef.current,
+          x1: item.x1_frame,
+          x2: item.x2_frame,
+          y1: item.y1_frame,
+          y2: item.y2_frame,
+          attributes: item.attributes,
+        });
+      });
+
+      setArrayItemsToAdd([]);
+    }
+  }, [arrayItemsToAdd]);
+
   return (
-    <div className="App">
+    <div
+      className="App"
+      style={{ cursor: settingPOK ? "crosshair" : "default" }}
+    >
       {!mapDataLoaded && <LoaderComponent />}
       {mapLoading ? <LoaderComponent /> : ""}
       {dataLoading ? <LoaderComponent /> : ""}
@@ -1004,6 +1310,8 @@ const App = ({ salesman }) => {
             setMapLoading={setMapLoading}
             setHelpModalActive={setHelpModalActive}
             setScaleModal={setScaleModal}
+            setSettingPOK={setSettingPOK}
+            settingPOK={settingPOK}
           />
 
           {scaleModal && (
@@ -1090,22 +1398,37 @@ const App = ({ salesman }) => {
       )}
       <Suspense fallback={<LoaderComponent />}>
         <Canvas
+          itemID="canvas"
           ref={canvasRef}
-          orthographic={true}
-          camera={{ position: [0, 100, 0], fov: 35, zoom: 50 }}
-          onWheel={() => wheelHandler()}
-          frameloop="demand"
+          // onWheel={() => wheelHandler()}
+          // frameloop="demand"
         >
+          {settingPOK ? (
+            <GetClickedCoords
+              setPOKposition={setPOKposition}
+              settingPOK={settingPOK}
+            />
+          ) : (
+            ""
+          )}
+
+          <PerspectiveCamera
+            ref={cameraRef}
+            makeDefault
+            position={[centerMap[0], 50, centerMap[1]]}
+            rotation={[0, 0, 0]}
+          />
           <MapControls
-            zoomSpeed={3}
+            // zoomSpeed={3}
             makeDefault
             ref={controlsRef}
             enableDamping={false}
-            enableRotate={!view2D}
+            // enableRotate={!view2D}
             minZoom={10}
-            zoom={50}
             maxPolarAngle={Math.PI / 2}
+            target={[centerMap[0], 0, centerMap[1] - 0.01]}
           />
+
           {active && selected.length === 1 && editMode === "2" && (
             <TransformControls
               space="local"
@@ -1147,16 +1470,13 @@ const App = ({ salesman }) => {
           ) : (
             ""
           )}
-          <ambientLight args={[0xffffff]} intensity={2} />
-          <pointLight
-            args={[0xffffff]}
-            intensity={2}
-            position={[-10, 10, -10]}
-          />
+
+          <ambientLight args={[0xffffff]} intensity={1} />
+
           <Test />
           {/* <GizmoViewport /> */}
           {/* <Stats className="own-stats" /> */}
-          {salesman && mapDataLoaded ? (
+          {/* {salesman && mapDataLoaded ? (
             <TravelingSalesman
               sceneData={sceneData}
               salesmanArray={salesmanArray}
@@ -1164,40 +1484,13 @@ const App = ({ salesman }) => {
             />
           ) : (
             ""
-          )}
+          )} */}
 
-          {/* {blocks &&
-            blocks.length > 0 &&
-            blocks.map((item, key) => (
-              <mesh
-                // visible={myZoom < 55 ? true : false}
-                position={[item.x / 100 + item.w / 100 / 2, 0.01, item.y / 100]}
-                key={key}
-              >
-                <Plane
-                  args={[item.w / 100, item.h / 100 / 2]}
-                  rotation={[-Math.PI / 2, 0, 0]}
-                  onClick={(e) => console.log(e.object)}
-                  userData={{ address: item.address }}
-                  material-color={"#" + item.color}
-                >
-                  <meshPhongMaterial color={"#" + item.color} />
-                </Plane>
-
-                <Text
-                  textAlign="center"
-                  anchorX="center"
-                  anchorY="middle"
-                  position={[0, 0.01, 0]}
-                  maxWidth={item.w / 100 - 0.1}
-                  rotation={[-Math.PI / 2, 0, 0]}
-                  fontSize={0.5}
-                  color="black"
-                >
-                  {item.address}
-                </Text>
-              </mesh>
-            ))} */}
+          <Floor floorDimensions={floorDimensions} centerMap={centerMap} />
+          <Stats />
+          <Path />
+          {/* <Label /> */}
+          {POKposition && POKposition[0] ? <POK position={POKposition} /> : ""}
         </Canvas>
       </Suspense>
       {editMode === "2" && (
@@ -1248,8 +1541,14 @@ const App = ({ salesman }) => {
           advancedMenuActive={advancedMenuActive}
           selected={selected}
           setContextMenuAction={setContextMenuAction}
+          objectOnCanvas={objectOnCanvas}
           setObjectOnCanvas={setObjectOnCanvas}
+          setSelected={setSelected}
           allObjects={allObjects}
+          setArrayItemsToRemove={setArrayItemsToRemove}
+          setArrayItemsToAdd={setArrayItemsToAdd}
+          splitElements={splitElements}
+          resetElementAddress={resetElementAddress}
         />
       )}
       {filterModal && (

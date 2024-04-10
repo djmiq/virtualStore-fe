@@ -19,6 +19,10 @@ const router = createHashRouter([
     path: "/salesman/:editMode/:shopId/:zoneId/:uids/:selectedId/:salesmanPathId/:salesmanId/:reportId/",
     element: <App salesman={true} />,
   },
+  {
+    path: "/salesman2/:editMode/:shopId/:zoneId/:uids/:selectedId/:salesmanPathId/:salesmanId/:reportId/",
+    element: <App salesman={true} />,
+  },
 ]);
 
 const root = ReactDOM.createRoot(document.getElementById("root"));

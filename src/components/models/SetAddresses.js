@@ -1,3 +1,3 @@
 export const SetAddresses = (selected) => {
-  // console.log(selected);
+  console.log(selected);
 };

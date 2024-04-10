@@ -45,7 +45,6 @@ export const FilterModal = (props) => {
             minDate={new Date(item.dateTimeMin)}
             maxDate={new Date(item.dateTimeMax)}
             defaultActiveStartDate={new Date(item.dateTimeCurrent)}
-            onChange={(event) => console.log(event)}
           />
         </div>
       </div>

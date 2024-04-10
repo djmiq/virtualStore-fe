@@ -1,5 +1,5 @@
 import { GetAllItems } from "../models/GetAllItems";
-import { Circle, Text } from "@react-three/drei";
+import { Circle, Line, Text } from "@react-three/drei";
 import { useRef } from "react";
 import { useParams } from "react-router-dom";
 import axios from "axios";
@@ -14,7 +14,6 @@ export const TravelingSalesman = (props) => {
   const countCalc = useRef();
   const [itemUUID, setItemUUID] = useState([]);
   let { salesmanPathId, salesmanId, shopId } = useParams();
-  let startPos = [0, 0];
 
   useEffect(() => {
     const body = {
@@ -28,7 +27,6 @@ export const TravelingSalesman = (props) => {
       }
     });
   }, []);
-
   countCalc.current = 0;
   let items = [];
   let itemsLine = [];
@@ -37,6 +35,7 @@ export const TravelingSalesman = (props) => {
   let orderedPoints = [];
   let CircleList = [];
   let solution = salesmanArray;
+  let startPoint = [0, 0];
 
   if (itemUUID && itemUUID.length > 0) {
     itemUUID.map((id) => {
@@ -45,12 +44,18 @@ export const TravelingSalesman = (props) => {
         if (index !== -1) {
           itemsId.push(index);
         }
+
+        if (id.uuid === 0) {
+          startPoint = [id.x / 100, id.y / 100];
+          itemsId.push(0);
+        }
       }
     });
   }
+
   if (allItems && allItems.length > 0) {
-    items.push(new salesman.Point(startPos[0], startPos[1]));
-    itemsLine.push([startPos[0], 2, startPos[1]]);
+    items.push(new salesman.Point(startPoint[0], startPoint[1]));
+    itemsLine.push({ x: startPoint[0], y: 2, z: startPoint[1] });
     for (let i = 0; i < itemsId.length; i++) {
       items.push(
         new salesman.Point(
@@ -58,15 +63,15 @@ export const TravelingSalesman = (props) => {
           allItems[itemsId[i]].position.z
         )
       );
-      itemsLine.push([
-        allItems[itemsId[i]].position.x,
-        allItems[itemsId[i]].geometry.parameters.height + 0.02,
-        allItems[itemsId[i]].position.z,
-      ]);
+      itemsLine.push({
+        x: allItems[itemsId[i]].position.x,
+        y: allItems[itemsId[i]].geometry.parameters.height + 0.02,
+        z: allItems[itemsId[i]].position.z,
+      });
       indexMesh.push(allItems[itemsId[i]]);
     }
 
-    if (solution.length === 0) {
+    if (salesmanArray.length <= 1) {
       solution = salesman.solve(items, 0.9999995);
       setSalesmanArray(solution);
     }
@@ -97,5 +102,11 @@ export const TravelingSalesman = (props) => {
       );
     });
   }
-  return <>{CircleList}</>;
+  return (
+    <>
+      {CircleList}
+
+      <Line points={orderedPoints} color="black" lineWidth={1} dashed={true} />
+    </>
+  );
 };

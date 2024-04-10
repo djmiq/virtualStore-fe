@@ -36,28 +36,30 @@ function useExtraReportData(setDataLoading, reportId, sceneData) {
     });
   }
 
-  useEffect(() => {
-    const body = {
-      shopId: shopId,
-      dataType: reportId || "0",
-    };
-    const headers = {
-      "Content-Type": "application/json",
-    };
-    setDataLoading(true);
-    setExtraReportData(null);
-    axios
-      .post(API_URL + "/VirtualStore/getData", JSON.stringify(body), {
-        headers,
-      })
-      .then((response) => {
-        if (response.status === 200) {
-          setExtraReportData(response.data.items);
-          setFontSize(response.data.fontSize);
-          setColorsAndTexts(sceneData, extraReportData, fontSize);
-        }
-      });
-  }, [reportId]);
+  // useEffect(() => {
+  //   const body = {
+  //     shopId: shopId,
+  //     dataType: reportId || "0",
+  //   };
+  //   const headers = {
+  //     "Content-Type": "application/json",
+  //   };
+  //   setDataLoading(true);
+  //   setExtraReportData(null);
+
+  //   // TO-DO: odkomentować gdy będzie potrzebne
+  //   // axios
+  //   //   .post(API_URL + "/VirtualStore/getData", JSON.stringify(body), {
+  //   //     headers,
+  //   //   })
+  //   //   .then((response) => {
+  //   //     if (response.status === 200) {
+  //   //       setExtraReportData(response.data.items);
+  //   //       setFontSize(response.data.fontSize);
+  //   //       setColorsAndTexts(sceneData, extraReportData, fontSize);
+  //   //     }
+  //   //   });
+  // }, [reportId]);
 
   return { extraReportData, fontSize, setColorsAndTexts };
 }

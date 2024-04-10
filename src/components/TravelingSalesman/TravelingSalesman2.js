@@ -1,18 +1,28 @@
+import axios from "axios";
+import { useParams } from "react-router-dom";
 import salesman from "salesman.js";
+import { API_URL } from "../../env";
+import { useEffect, useState } from "react";
 
 export const TravelingSalesman2 = (props) => {
-  const ExampleResponse = {
-    items: [
-      { uuid: "start", x: -15, y: -30 },
-      { uuid: 5404, x: -5.23, y: -6.87 },
-      { uuid: 5482, x: 1.41, y: -3.31 },
-      { uuid: 5391, x: 10.72, y: -8.87 },
-      { uuid: 5384, x: 1.41, y: -8.87 },
-    ],
-  };
   let itemsSM = [];
+  const [items, setItems] = useState([]);
+  const { shopId, pathId, id } = useParams();
 
-  const { items } = ExampleResponse;
+  const body = {
+    shopId: shopId,
+    pathId: pathId,
+    id: id,
+  };
+
+  if (items && items.length === 0) {
+    axios
+      .post(API_URL + "/VirtualStoreSalesMan/getPath", body)
+      .then((response) => {
+        setItems(response.data.respRows);
+      });
+  }
+
   if (items && items.length > 0) {
     itemsSM.push(new salesman.Point(items[0].x, items[0].y));
 
@@ -28,6 +38,24 @@ export const TravelingSalesman2 = (props) => {
       return { uuid: items[item].uuid, x: items[item].x, y: items[item].y };
     });
 
+    if (resolve.length > 0) {
+      const body = {
+        shopId: shopId,
+        pathId: pathId,
+        id: id,
+        respRows: resolve,
+      };
+      axios
+        .post(API_URL + "/VirtualStoreSalesMan/postPath", body)
+        .then((response) => {
+          if (response.status === 200) {
+            window.close();
+          }
+        });
+    }
+
     return JSON.stringify(resolve);
+  } else {
+    return null;
   }
 };

@@ -31,7 +31,7 @@ export function deleteObject(element, props) {
         });
         setObjectOnCanvas(copyArray);
         setSelected([]);
-        toast("Poprawnie usunięto", { type: "success" });
+        toast("OK", { type: "success" });
       }
     });
 }

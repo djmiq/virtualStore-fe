@@ -42,7 +42,7 @@ export const AddNewItemModal = (props) => {
           objectName: element.name,
           color: element.color,
           x: posX,
-          y: posY,
+          y: posY * -1,
           w: element.width,
           h: element.height,
           rX: 0,
@@ -62,23 +62,37 @@ export const AddNewItemModal = (props) => {
       })
       .then((result) => {
         result.data.items.forEach((item) => {
-          AddItemToCanvas({
-            setObjectOnCanvas,
-            key: item.uniqueId,
-            rX: item.rX,
-            rY: item.rY,
-            rZ: item.rZ,
-            uniqueId: item.uniqueId,
-            shapeId: item.shapeId,
-            address: transformControlsMode === "scale" ? "SKALA" : item.address,
-            department: item.department,
-            shape: item.objectName,
-            color: transformControlsMode === "scale" ? "9F2B68" : item.address,
-            position: [item.x / 100, item.h / 100 / 2, item.y / 100],
-            shelfs: item.shelfs,
-            allObjects: allObjects,
-            attributes: item.attributes,
-          });
+          console.log(item);
+          setTimeout(() => {
+            AddItemToCanvas({
+              setObjectOnCanvas,
+              catalogue: catalogueRows,
+              key: item.uniqueId,
+              rX: item.rX,
+              rY: item.rY,
+              rZ: item.rZ,
+              uniqueId: item.uniqueId,
+              shapeId: item.shapeId,
+              address: item.address,
+              department: item.department,
+              shape: item.objectName,
+              color: item.color,
+              position: [
+                item.x / 100,
+                item.z / 100 + item.h / 100 / 4,
+                (item.y / 100) * -1,
+              ],
+              shelfs: item.shelfs,
+              allObjects: allObjects,
+              rotation: item.rotation,
+              controlsRef: controlsRef.current,
+              x1: item.x1_frame,
+              x2: item.x2_frame,
+              y1: item.y1_frame,
+              y2: item.y2_frame,
+              attributes: item.attributes,
+            });
+          }, 1000);
         });
         toast("Poprawnie dodano element", { type: "success" });
         ActionsHistory({

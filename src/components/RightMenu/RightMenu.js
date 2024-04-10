@@ -34,7 +34,7 @@ export const RightMenu = (props) => {
             setMapLoading={setMapLoading}
           />
         </div>
-        <div>{/*bottom*/}</div>
+        {/* <div>bottom</div> */}
       </div>
     </div>
   );

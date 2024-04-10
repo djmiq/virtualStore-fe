@@ -12,6 +12,7 @@ export const RightAdvancedMenuSection = (props) => {
     setContextMenuAction,
     setObjectOnCanvas,
     allObjects,
+    setArrayItemsToRemove,
   } = props;
   const [open, setOpen] = useState(true);
 
@@ -34,7 +35,11 @@ export const RightAdvancedMenuSection = (props) => {
         department: item.department,
         shape: item.objectName,
         color: item.color,
-        position: [item.x / 100, item.z / 100 + item.h / 100 / 2, item.y / 100],
+        position: [
+          item.x / 100,
+          item.z / 100 + item.h / 100 / 2,
+          (item.y / 100) * -1,
+        ],
         shelfs: item.shelfs,
         allObjects: allObjects,
         rotation: item.rotation,
