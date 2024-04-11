@@ -29,13 +29,13 @@ export const SetElementAddress = (props) => {
       "Content-Type": "application/json",
     };
 
-    console.log(body);
+    // console.log(body);
     axios
       .post(API_URL + "/VirtualStore/postElements", JSON.stringify(body), {
         headers,
       })
       .then((response) => {
-        console.log(response);
+        // console.log(response);
         if (response.data.status.success) {
           // search object on Canvas
           const items = response.data.items;

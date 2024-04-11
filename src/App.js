@@ -365,67 +365,35 @@ const App = ({ salesman }) => {
   };
 
   const resetElementAddress = (element) => {
+    let items = [];
+
+    element.forEach((item) => {
+      items.push({
+        uniqueId: item.uuid,
+        address: "ELEMENT",
+      });
+    });
+
     const body = {
       shopId: shopId,
-      items: [
-        {
-          uniqueId: element.uuid,
-          address: "ELEMENT",
-        },
-      ],
+      items: items,
     };
 
     const headers = {
       "Content-Type": "application/json",
     };
     // console.log(JSON.stringify(body));
+    setMapLoading(true);
     axios
       .post(API_URL + "/VirtualStore/postElements", JSON.stringify(body), {
         headers,
       })
       .then((response) => {
         if (response.data.status.success) {
-          // search object on Canvas
-          const items = response.data.items;
-          deleteObject(items, {
-            shopId: shopId,
-            objectOnCanvas: objectOnCanvas,
-            setObjectOnCanvas: setObjectOnCanvas,
-            setSelected: setSelected,
-          });
+          // RELOAD APP AFTER CHANGE
           setTimeout(() => {
-            items.forEach((item) => {
-              AddItemToCanvas({
-                setObjectOnCanvas,
-                catalogue: catalogueRows,
-                key: item.uniqueId,
-                rX: item.rX,
-                rY: item.rY,
-                rZ: item.rZ,
-                uniqueId: item.uniqueId,
-                shapeId: item.shapeId,
-                address: item.address,
-                department: item.department,
-                shape: item.objectName,
-                color: item.color,
-                position: [
-                  item.x / 100,
-                  item.z / 100 + item.h / 100 / 4,
-                  (item.y / 100) * -1,
-                ],
-                shelfs: item.shelfs,
-                allObjects: allObjects,
-                editMode: editMode,
-                rotation: item.rotation,
-                controlsRef: controlsRef.current,
-                x1: item.x1_frame,
-                x2: item.x2_frame,
-                y1: item.y1_frame,
-                y2: item.y2_frame,
-                attributes: item.attributes,
-              });
-            });
-          }, 2500);
+            document.location.reload();
+          }, 2000);
         }
       });
   };
@@ -494,7 +462,6 @@ const App = ({ salesman }) => {
         headers,
       })
       .then((response) => {
-        // console.log(sceneData?.children?.length);
         if (response.data.status.success) {
           setPOKposition([response.data.pokX, response.data.pokY]);
 
@@ -916,6 +883,18 @@ const App = ({ salesman }) => {
       getCatalogueRows();
       setContextMenuAction(null);
     }
+
+    if (contextMenuAction === "clearAddresses") {
+      // selected.forEach((item) => {
+      //   resetElementAddress(item);
+      // });
+      resetElementAddress(selected);
+      setContextMenuAction(null);
+      setTimeout(() => {
+        // reload
+        window.location.reload();
+      }, 1500);
+    }
   }, [contextMenuAction]);
 
   window.addEventListener("resize", onWindowResize, false);
@@ -1176,7 +1155,7 @@ const App = ({ salesman }) => {
       setArrayItemsToRemove([]);
       setTimeout(() => {
         setArrayItemsToAdd(copy);
-      }, 2000);
+      }, 1000);
     }
   }, [arrayItemsToRemove]);
 

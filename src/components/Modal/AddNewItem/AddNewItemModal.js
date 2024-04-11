@@ -45,6 +45,7 @@ export const AddNewItemModal = (props) => {
           y: posY * -1,
           w: element.width,
           h: element.height,
+          rotation: 0,
           rX: 0,
           rY: 0,
           rZ: 0,
@@ -62,7 +63,7 @@ export const AddNewItemModal = (props) => {
       })
       .then((result) => {
         result.data.items.forEach((item) => {
-          console.log(item);
+          // console.log(item);
           setTimeout(() => {
             AddItemToCanvas({
               setObjectOnCanvas,

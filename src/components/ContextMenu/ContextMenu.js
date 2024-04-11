@@ -181,6 +181,18 @@ export const ContextMenu = (props) => {
 
       <div
         onClick={() => {
+          setContextMenuAction("clearAddresses");
+        }}
+      >
+        <ContextMenuItem
+          icon={<TbNumbers />}
+          name="Wyczyść adresy"
+          disabled={selectedItems >= 1 ? false : true}
+        />
+      </div>
+
+      <div
+        onClick={() => {
           setContextMenuAction("splitElements");
         }}
       >

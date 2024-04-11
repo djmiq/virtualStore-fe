@@ -15,6 +15,9 @@ export function SaveConfigToAPI(props) {
       child.children.forEach((item) => {
         if (!isNaN(item.uuid)) {
           let rotationInDegrees = (item.rotation.y * 180) / Math.PI;
+          // always positive
+          rotationInDegrees =
+            rotationInDegrees < 0 ? 360 + rotationInDegrees : rotationInDegrees;
           items.push({
             uniqueId: item.uuid,
             shapeId: item.userData.shapeId,
@@ -23,12 +26,9 @@ export function SaveConfigToAPI(props) {
             department: item.userData.department,
             color: item.userData.color,
             x: Math.round(Number(item.position.x * 100)),
-            y: Math.round(Number(item.position.z * 100)),
+            y: Math.round(Number(item.position.z * 100)) * -1,
             w: (item.geometry.parameters.width * 100).toFixed(0),
             h: (item.geometry.parameters.height * 100).toFixed(0),
-            rX: 0,
-            rY: 0,
-            rZ: 0,
             rotation: rotationInDegrees,
           });
         }
