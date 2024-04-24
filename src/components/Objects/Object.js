@@ -16,20 +16,9 @@ export const Object = (props) => {
   } else {
     fontSize = 0.12;
   }
-  let sideBorder = props.attributes ? props.attributes[0].value : "Brak";
 
   const getRotationZ = (rotation) => {
-    if (rotation === 0) {
-      return Math.PI;
-    } else if (rotation === 90) {
-      return -Math.PI / 2;
-    } else if (rotation === 180) {
-      return 0;
-    } else if (rotation === 270) {
-      return -(3 * Math.PI) / 2;
-    } else {
-      return rotation * (Math.PI / 180);
-    }
+    return (rotation * Math.PI) / 180;
   };
 
   return (

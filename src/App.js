@@ -15,8 +15,6 @@ import {
   Text,
   Stats,
   PerspectiveCamera,
-  Lightformer,
-  SpotLight,
 } from "@react-three/drei";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { RightMenu } from "./components/RightMenu/RightMenu";
@@ -26,7 +24,7 @@ import { LeftMenuOpener } from "./components/LeftMenu/LeftMenuOpener";
 import { RightToolbar } from "./components/RightToolbar/RightToolbar";
 import { AddNewItemModal } from "./components/Modal/AddNewItem/AddNewItemModal";
 import axios from "axios";
-import { API_URL } from "./env";
+import { API_URL, API_URL2 } from "./env";
 import { AddItemToCanvas } from "./components/models/AddItemToCanvas";
 import { BottomSummaryBar } from "./components/BottomSummaryBar/BottomSummaryBar";
 import { FilterModal } from "./components/Modal/FilterModal/FilterModal";
@@ -42,7 +40,7 @@ import { Aligment } from "./components/models/Aligment";
 import { TopBar } from "./components/TopBar/TopBar";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { isNumber } from "lodash";
+import { isNumber, set } from "lodash";
 import { SaveConfigToAPI } from "./components/models/SaveConfigToAPI";
 import { CopingGroupElements } from "./components/models/CopingGroupElements";
 import { SetAddressModal } from "./components/Modal/SetAddressModal/SetAddressModal";
@@ -186,13 +184,11 @@ const App = ({ salesman }) => {
   const copyElements = useRef();
   const [allObjects, setAllObjects] = useState();
   const [rotateElModal, setRotateElModal] = useState();
-  const [blocks, setBlocks] = useState();
   const [scaleBackgroundModal, setScaleBackgroundModal] = useState(false);
   const [scaleBackground, setScaleBackground] = useState(1);
   const [scaleBackgroundMode, setScaleBackgroundMode] = useState(false);
   const [myZoom, setMyZoom] = useState(0);
   const [showLoader, setShowLoader] = useState(false);
-  const zoom = useRef();
   const [zones, setZones] = useState([]);
   const [mapLoading, setMapLoading] = useState(false);
   const [advancedMenuActive, setAdvancedMenuActive] = useState(false);
@@ -202,7 +198,6 @@ const App = ({ salesman }) => {
   const [scaleModal, setScaleModal] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
   const [mapSettingPosition, setMapSettingPosition] = useState(false);
-  const [salesmanArray, setSalesmanArray] = useState([]);
   const [settingPOK, setSettingPOK] = useState(false);
   const [POKposition, setPOKposition] = useState(null);
   const [centerMap, setCenterMap] = useState([0, 0]);
@@ -222,18 +217,7 @@ const App = ({ salesman }) => {
 
   appRender.current++;
 
-  const {
-    shopId,
-    uids,
-    editMode,
-    selectedId,
-    zoneId,
-    reportId,
-    salesmanPathId,
-    salesmanId,
-  } = useParams();
-
-  const arrayUids = uids.split(",");
+  const { shopId, uids, editMode, selectedId, reportId } = useParams();
 
   const { extraReportData, fontSize, setColorsAndTexts } = useExtraReportData(
     setDataLoading,
@@ -399,11 +383,11 @@ const App = ({ salesman }) => {
   };
 
   const getCatalogueRows = () => {
-    axios.get(API_URL + "/VirtualStore/getCatalogue").then((response) => {
-      if (response.data.status.success) {
-        const data = response.data.catalogueRows;
+    axios.get(API_URL2 + "/VirtualStore/Catalogue").then((response) => {
+      if (response.status === 200) {
+        const data = response.data;
+        setCatalogueRows(data);
 
-        setCatalogueRows(response.data.catalogueRows);
         let allObjects2 = {};
         data.forEach((item) => {
           if (editMode === "2") {
@@ -428,154 +412,102 @@ const App = ({ salesman }) => {
   };
 
   const getMapObjects = () => {
-    let body;
-    if (uids !== "0") {
-      body = {
-        mapAlso: false,
-        shopId: shopId,
-        zoneId: zoneId,
-        uids: arrayUids,
-      };
-    } else {
-      body = {
-        shopId: shopId,
-      };
-    }
-
-    let headers = {
-      "Content-Type": "application/json",
-    };
-
     let minX;
     let maxX;
     let minY;
     let maxY;
-
-    let minX1;
-    let maxX1;
-    let minY2;
-    let maxY2;
     let color;
 
     axios
-      .post(API_URL + "/VirtualStore/map", JSON.stringify(body), {
-        headers,
-      })
+      .get(API_URL2 + `/VirtualStore/${shopId}/Shapes`)
       .then((response) => {
-        if (response.data.status.success) {
-          setPOKposition([response.data.pokX, response.data.pokY]);
+        const data = response.data;
+        if (response.status === 200) {
+          // setPOKposition([response.data.pokX, response.data.pokY]);
 
-          if (response.data.items) {
-            setShopName(response.data.shopName);
-            setBackgroundImage(response.data.image);
-            setScaleBackground(response.data.scale);
-            setBlocks(response.data.blocks);
-            setZones(response.data.zones);
-            cameraPosition = response.data.cameraSettings?.position;
-            cameraRotation = response.data.cameraSettings?.rotation;
-            cameraZoom = response.data.cameraSettings?.zoom;
-            if (response.data.items && response.data.items.length > 0) {
-              response.data.items.forEach((item, key) => {
-                // MIN X
-                if (minX) {
-                  if (minX > item.x1_frame) {
-                    minX = item.x1_frame;
-                  }
-                } else {
+          if (data.length > 0) {
+            // TODO: getShopName:
+            // setShopName(response.data.shopName);
+
+            // TODO: getBackgroundImage:
+            // setBackgroundImage(response.data.image);
+
+            // TODO: scaleBackground:
+            // setScaleBackground(response.data.scale);
+
+            // TODO: setZones:
+            // setZones(response.data.zones);
+
+            // TODO: getCameraPosition && setCameraPosition && setCameraZoom
+            // cameraPosition = response.data.cameraSettings?.position;
+            // cameraRotation = response.data.cameraSettings?.rotation;
+            // cameraZoom = response.data.cameraSettings?.zoom;
+
+            data.forEach((item, key) => {
+              // MIN X
+              if (minX) {
+                if (minX > item.x1_frame) {
                   minX = item.x1_frame;
                 }
-                // MAX X
-                if (maxX) {
-                  if (maxX < item.x2_frame) {
-                    maxX = item.x2_frame;
-                  }
-                } else {
+              } else {
+                minX = item.x1_frame;
+              }
+              // MAX X
+              if (maxX) {
+                if (maxX < item.x2_frame) {
                   maxX = item.x2_frame;
                 }
-                // MIN Y
-                if (minY) {
-                  if (minY > item.y1_frame) {
-                    minY = item.y1_frame;
-                  }
-                } else {
+              } else {
+                maxX = item.x2_frame;
+              }
+              // MIN Y
+              if (minY) {
+                if (minY > item.y1_frame) {
                   minY = item.y1_frame;
                 }
-                // MAX Y
-                if (maxY) {
-                  if (maxY < item.y2_frame) {
-                    maxY = item.y2_frame;
-                  }
-                } else {
+              } else {
+                minY = item.y1_frame;
+              }
+              // MAX Y
+              if (maxY) {
+                if (maxY < item.y2_frame) {
                   maxY = item.y2_frame;
                 }
+              } else {
+                maxY = item.y2_frame;
+              }
 
-                if (Number(selectedId) === item.uniqueId) {
-                  color = "000000";
-                } else {
-                  color = item.color;
-                }
+              if (Number(selectedId) === item.uniqueId) {
+                color = "000000";
+              } else {
+                color = item.color;
+              }
 
-                // if (sceneData?.children?.length === undefined) {
-                AddItemToCanvas({
-                  setObjectOnCanvas,
-                  catalogue: catalogueRows,
-                  key: item.uniqueId,
-                  rX: item.rX,
-                  rY: item.rY,
-                  rZ: item.rZ,
-                  uniqueId: item.uniqueId,
-                  shapeId: item.shapeId,
-                  address: item.address,
-                  department: item.department,
-                  shape: item.objectName,
-                  color: color,
-                  position: [
-                    item.x / 100,
-                    item.z / 100 + item.h / 100 / 4,
-                    (item.y / 100) * -1,
-                  ],
-                  shelfs: item.shelfs,
-                  allObjects: allObjects,
-                  editMode: editMode,
-                  rotation: item.rotation,
-                  controlsRef: controlsRef.current,
-                  x1: item.x1_frame,
-                  x2: item.x2_frame,
-                  y1: item.y1_frame,
-                  y2: item.y2_frame,
-                  attributes: item.attributes,
-                });
-
-                if (key === response.data.items.length - 1) {
-                  setTimeout(() => {
-                    setMapDataLoaded(true);
-                  }, 2000);
-                }
-                // }
+              AddItemToCanvas({
+                setObjectOnCanvas,
+                key: item.shapeUid,
+                shapeUid: item.shapeUid,
+                shapeId: item.shapeId,
+                address: item.address,
+                department: item.department,
+                shape: item.objectName,
+                color: color,
+                position: [
+                  item.x / 100,
+                  item.z / 100 + item.height / 100 / 4,
+                  item.y / 100,
+                ],
+                allObjects: allObjects,
+                editMode: editMode,
+                rotation: item.rotation,
               });
 
-              // const groupedRotation = _.groupBy(
-              //   response.data.items,
-              //   (o, key) => o.rZ
-              // );
-              // const keys = Object.keys(groupedRotation);
-              // let maxKeyLength = 0;
-              // let maxKey;
-              // keys.forEach((item) => {
-              //   if (groupedRotation[item].length > maxKeyLength) {
-              //     maxKeyLength = groupedRotation[item].length;
-              //     maxKey = groupedRotation[item];
-              //   }
-              // });
-              // const cameraRotation = Math.round(
-              //   THREE.MathUtils.radToDeg(
-              //     maxKey[0].rZ !== 0 ? maxKey[0].rZ : maxKey[0].rY
-              //   )
-              // );
-              // mapRotation.current = cameraRotation;
-            } else {
-              setMapDataLoaded(true);
-            }
+              if (key === data.length - 1) {
+                setMapDataLoaded(true);
+              }
+            });
+          } else {
+            setMapDataLoaded(true);
           }
         } else {
           toast(response.data.status.message);
@@ -584,10 +516,14 @@ const App = ({ salesman }) => {
       .then(() => {
         let pointX = (minX + maxX) / 2 / 100;
         let pointY = (minY + maxY) / 2 / 100;
-        setCenterMap([pointX, -1 * pointY]);
-        const width = maxX - minX;
-        const height = maxY - minY;
-        setFloorDimensions([width / 100, (height / 100) * -1]);
+        // setCenterMap([pointX, -1 * pointY]);
+        setCenterMap([0, 0]);
+        // const width = maxX - minX;
+        // const height = maxY - minY;
+
+        const width = 1000;
+        const height = 1000;
+        setFloorDimensions([width / 100, height / 100]);
       });
   };
 
@@ -690,14 +626,6 @@ const App = ({ salesman }) => {
     window.onbeforeunload = null;
   }
 
-  const setMapSelected = (event) => {
-    if (editMode === "2" || editMode === "1") {
-      if (event.length > 0) {
-        setSelected(event);
-      }
-    }
-  };
-
   const setSelectedHandle = (event) => {
     if (
       editMode === "3" ||
@@ -709,7 +637,11 @@ const App = ({ salesman }) => {
       let uuidSelected = [];
       if (event.length > 0) {
         event.forEach((item) => {
-          if (item.geometry.parameters && isNumber(item.uuid) && item.visible) {
+          if (
+            item.geometry.parameters &&
+            isNumber(item.uniqueId) &&
+            item.visible
+          ) {
             if (item.material) {
               item.material.wireframe = true;
             }
@@ -1164,11 +1096,7 @@ const App = ({ salesman }) => {
       arrayItemsToAdd.forEach((item) => {
         AddItemToCanvas({
           setObjectOnCanvas,
-          catalogue: catalogueRows,
           key: item.uniqueId,
-          rX: item.rX,
-          rY: item.rY,
-          rZ: item.rZ,
           uniqueId: item.uniqueId,
           shapeId: item.shapeId,
           address: item.address,
@@ -1404,13 +1332,13 @@ const App = ({ salesman }) => {
             enableDamping={false}
             // enableRotate={!view2D}
             minZoom={10}
-            maxPolarAngle={Math.PI / 2}
-            target={[centerMap[0], 0, centerMap[1] - 0.01]}
+            // maxPolarAngle={Math.PI / 2}
+            target={[centerMap[0], 0, centerMap[1] + 0.01]}
           />
 
           {active && selected.length === 1 && editMode === "2" && (
             <TransformControls
-              space="local"
+              space="world"
               showX={showX}
               showY={showY}
               showZ={showZ}
