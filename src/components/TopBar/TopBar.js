@@ -5,7 +5,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 export const TopBar = (props) => {
   const [toogledMenu, setToogledMenu] = useState(false);
-  const { zones } = props;
+  const { zones, shopname } = props;
   const navigate = useNavigate();
   const { shopId, uids, selectedId, editMode, zoneId } = useParams();
   const currentZoneName = _.find(zones, function (o) {
@@ -52,7 +52,7 @@ export const TopBar = (props) => {
             })}
           </div>
         )}
-        <div>{props.shopname}</div>
+        <div>{shopname}</div>
       </div>
     </>
   );

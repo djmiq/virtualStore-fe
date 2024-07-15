@@ -1,8 +1,6 @@
 import React from "react";
 import "./BottomSummaryBar.scss";
 import { useState } from "react";
-import axios from "axios";
-import { API_URL } from "../../env";
 import { Oval } from "react-loader-spinner";
 import { useParams } from "react-router-dom";
 import { GetAllItems } from "../models/GetAllItems";
@@ -10,7 +8,7 @@ import { GetAllItems } from "../models/GetAllItems";
 export const BottomSummaryBar = (props) => {
   let { shopId } = useParams();
 
-  const { activeItem, setSelected, selected, sceneData } = props;
+  const { activeItem, selected, sceneData } = props;
   const [colorpickerActive, setColorpickerActive] = useState(false);
   const [comboboxOpened, setComboboxOpened] = useState(false);
   const [arrayOfElements, setArrayOfElements] = useState([]);
@@ -79,27 +77,7 @@ export const BottomSummaryBar = (props) => {
   };
 
   const showAddressesHandler = (event) => {
-    setComboboxOpened(true);
-
-    const body = {
-      shopId: shopId,
-    };
-    const headers = {
-      "Content-Type": "application/json",
-    };
-    axios
-      .post(
-        API_URL + "/VirtualStore/getNonUsedElements",
-        JSON.stringify(body),
-        { headers }
-      )
-      .then((response) => {
-        setDataLoaded(true);
-        setArrayOfElements(response.data.elementRows);
-        setCopyArrayOfElements(response.data.elementRows);
-        const container = document.querySelector(".combo-box-container");
-        container.style.left = event.pageX;
-      });
+    // setComboboxOpened(true);
   };
 
   const chooseAddressHandler = (address) => {
@@ -126,17 +104,17 @@ export const BottomSummaryBar = (props) => {
     const headers = {
       "Content-Type": "application/json",
     };
-    axios
-      .post(API_URL + "/VirtualStore/postElements", JSON.stringify(body), {
-        headers,
-      })
-      .then((response) => {
-        let responseItems = response.data.items[0];
-        activeItem.children[0].text = responseItems.address;
-        activeItem.address = responseItems.address;
-        setComboboxOpened(false);
-        setSelected([]);
-      });
+    // axios
+    //   .post(API_URL + "/VirtualStore/postElements", JSON.stringify(body), {
+    //     headers,
+    //   })
+    //   .then((response) => {
+    //     let responseItems = response.data.items[0];
+    //     activeItem.children[0].text = responseItems.address;
+    //     activeItem.address = responseItems.address;
+    //     setComboboxOpened(false);
+    //     setSelected([]);
+    //   });
   };
 
   const filterElements = (event) => {
@@ -215,15 +193,11 @@ export const BottomSummaryBar = (props) => {
       </div>
       <div className="row">
         <div className="label">X:</div>
-        <div className="input">
-          {(activeItem.position.x + (minXGlobal / 100) * -1).toFixed(2)}m
-        </div>
+        <div className="input">{(activeItem.position.x * -100).toFixed(0)}</div>
       </div>
       <div className="row separator">
         <div className="label">Y:</div>
-        <div className="input">
-          {(activeItem.position.z + (minYGlobal / 100) * -1).toFixed(2)}m
-        </div>
+        <div className="input">{(activeItem.position.z * 100).toFixed(0)}</div>
       </div>
       {activeItem.geometry.parameters ? (
         <div className="row">

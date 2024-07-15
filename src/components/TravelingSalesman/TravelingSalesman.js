@@ -1,112 +1,134 @@
-import { GetAllItems } from "../models/GetAllItems";
-import { Circle, Line, Text } from "@react-three/drei";
-import { useRef } from "react";
-import { useParams } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
 import axios from "axios";
-import { API_URL } from "../../env";
-import { useEffect, useState } from "react";
-import salesman from "salesman.js";
+import { API_URL2 } from "../../env";
+import { useParams } from "react-router-dom";
+import { Text } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 
-// OLD VERSION
-export const TravelingSalesman = (props) => {
-  const { sceneData, salesmanArray, setSalesmanArray } = props;
-  const allItems = GetAllItems(sceneData);
-  const countCalc = useRef();
-  const [itemUUID, setItemUUID] = useState([]);
-  let { salesmanPathId, salesmanId, shopId } = useParams();
-
-  useEffect(() => {
-    const body = {
-      shopId: shopId,
-      pathId: salesmanPathId,
-      id: salesmanId,
-    };
-    axios.post(`${API_URL}/VirtualStoreSalesMan/getPath`, body).then((res) => {
-      if (res.data.status.success) {
-        setItemUUID(res.data.respRows);
-      }
-    });
-  }, []);
-  countCalc.current = 0;
-  let items = [];
-  let itemsLine = [];
-  let indexMesh = [];
-  let itemsId = [];
-  let orderedPoints = [];
-  let CircleList = [];
-  let solution = salesmanArray;
-  let startPoint = [0, 0];
-
-  if (itemUUID && itemUUID.length > 0) {
-    itemUUID.map((id) => {
-      if (allItems && allItems.length > 0) {
-        const index = allItems.map((mesh) => mesh.uuid).indexOf(id.uuid);
-        if (index !== -1) {
-          itemsId.push(index);
-        }
-
-        if (id.uuid === 0) {
-          startPoint = [id.x / 100, id.y / 100];
-          itemsId.push(0);
-        }
-      }
-    });
+export function InterpolatedPath(pointA, pointB, step) {
+  const interpolatePoints = [];
+  for (let t = 0; t <= 1; t += step) {
+    const x = (1 - t) * pointA.x + t * pointB.x;
+    const y = (1 - t) * pointA.y + t * pointB.y;
+    interpolatePoints.push([x, y]);
   }
+  return interpolatePoints;
+}
 
-  if (allItems && allItems.length > 0) {
-    items.push(new salesman.Point(startPoint[0], startPoint[1]));
-    itemsLine.push({ x: startPoint[0], y: 2, z: startPoint[1] });
-    for (let i = 0; i < itemsId.length; i++) {
-      items.push(
-        new salesman.Point(
-          allItems[itemsId[i]].position.x,
-          allItems[itemsId[i]].position.z
-        )
-      );
-      itemsLine.push({
-        x: allItems[itemsId[i]].position.x,
-        y: allItems[itemsId[i]].geometry.parameters.height + 0.02,
-        z: allItems[itemsId[i]].position.z,
-      });
-      indexMesh.push(allItems[itemsId[i]]);
-    }
+export function Distance(pointA, pointB) {
+  const x = pointA.x - pointB.x;
+  const y = pointA.y - pointB.y;
+  return Math.sqrt(x * x + y * y);
+}
 
-    if (salesmanArray.length <= 1) {
-      solution = salesman.solve(items, 0.9999995);
-      setSalesmanArray(solution);
-    }
+const StartCircle = ({ position, radius, text, color }) => {
+  const groupRef = useRef();
 
-    solution = solution.map((item, key) => {
-      return orderedPoints.push([items[item].x, 2, items[item].y]);
-    });
-
-    orderedPoints.forEach((item, key) => {
-      CircleList.push(
-        <mesh position={item} key={key}>
-          <Circle
-            material-color={key === 0 ? "red" : "green"}
-            args={[0.5, 15]}
-            rotation={[-Math.PI / 2, 0, 0]}
-          />
-          <Text
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={0.75}
-            color="white"
-            textAlign="center"
-            anchorX="center"
-            anchorY="middle"
-          >
-            {key}
-          </Text>
-        </mesh>
-      );
-    });
-  }
   return (
-    <>
-      {CircleList}
-
-      <Line points={orderedPoints} color="black" lineWidth={1} dashed={true} />
-    </>
+    <group ref={groupRef} position={position} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Zielone kółko */}
+      <mesh>
+        <circleGeometry args={[radius, 32]} />
+        <meshBasicMaterial color={color} />
+      </mesh>
+      {/* Napis w środku kółka */}
+      <Text
+        position={[0, 0, 0.1]} // Umieszczenie napisu powyżej płaszczyzny kółka
+        fontSize={radius / 1.2} // Rozmiar napisu
+        color={"black"} // Kolor napisu
+        anchorX="center" // Wyrównanie tekstu do środka
+        anchorY="middle" // Wyrównanie tekstu do środka
+        rotation={[0, 0, (90 * -Math.PI) / 2]}
+      >
+        {text}
+      </Text>
+    </group>
   );
 };
+
+export function TravelingSalesman(props) {
+  const { shopId, salesmanMarketplaceId, salesmanPathId, additionalParam } =
+    useParams();
+
+  const camera = useThree((state) => state.camera);
+  const [pathPoints, setPathPoints] = useState([]);
+  const sphereRef = useRef();
+
+  useEffect(() => {
+    if (sphereRef.current && pathPoints.length > 0) {
+      const matrix = new THREE.Matrix4();
+      sphereRef.current.count = 0;
+
+      pathPoints.forEach((point, index) => {
+        if (index < pathPoints.length - 1) {
+          const pointA = pathPoints[index];
+          const pointB = pathPoints[index + 1];
+
+          const distance = Distance(pointA, pointB);
+          const step = 1 / distance;
+
+          const interpolatedPoints = InterpolatedPath(pointA, pointB, step / 2);
+
+          interpolatedPoints.forEach(([x, y]) => {
+            matrix.setPosition(new THREE.Vector3(x, 0.05, y));
+            sphereRef.current.setMatrixAt(sphereRef.current.count, matrix);
+            // Set color using hex
+            const color = new THREE.Color(0x808080); // Example hex value (gray)
+            sphereRef.current.setColorAt(sphereRef.current.count, color);
+            sphereRef.current.count++;
+          });
+        }
+      });
+
+      sphereRef.current.instanceMatrix.needsUpdate = true;
+      sphereRef.current.instanceColor.needsUpdate = true;
+    }
+  }, [pathPoints, sphereRef.current]);
+
+  // Wczytywanie punktów
+  useEffect(() => {
+    axios
+      .get(
+        `${API_URL2}/get-path-for-view/${shopId}/${salesmanMarketplaceId}/${salesmanPathId}`
+      )
+      .then((response) => {
+        const tempPoints = response.data.checkpoints;
+        const reversedPoints = tempPoints.map((point) => {
+          point.x = (point.x / 100) * -1;
+          point.y = point.y / 100;
+          return point;
+        });
+        setPathPoints(reversedPoints);
+      });
+  }, [shopId, salesmanMarketplaceId, salesmanPathId]);
+
+  let pointCounter = 0;
+
+  return (
+    <>
+      <instancedMesh ref={sphereRef} args={[null, null, 1000]}>
+        <sphereBufferGeometry args={[0.1, 16, 16]} />
+        <meshBasicMaterial />
+      </instancedMesh>
+      {pathPoints && pathPoints.length > 0 && (
+        <>
+          {pathPoints.map((point, index) => {
+            if (point.isPickupPoint) {
+              pointCounter++;
+              return (
+                <StartCircle
+                  key={index}
+                  position={[point.x, 0.5, point.y]}
+                  radius={0.5}
+                  text={pointCounter}
+                  color={point.color}
+                />
+              );
+            }
+          })}
+        </>
+      )}
+    </>
+  );
+}

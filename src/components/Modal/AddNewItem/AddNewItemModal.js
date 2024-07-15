@@ -1,13 +1,12 @@
 import React from "react";
 import "./AddNewItemModal.scss";
-import { API_URL } from "../../../env";
+import { API_URL2 } from "../../../env";
 import axios from "axios";
 import { Suspense } from "react";
 import { AddItemToCanvas } from "../../models/AddItemToCanvas";
 import { useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { IoMdClose } from "react-icons/io";
-import { ActionsHistory } from "../../ActionsHistory/ActionsHistory";
 
 export const AddNewItemModal = (props) => {
   const {
@@ -16,7 +15,7 @@ export const AddNewItemModal = (props) => {
     catalogueRows,
     allObjects,
     setAddItemModalOpen,
-    transformControlsMode,
+    editMode,
   } = props;
 
   const { shopId } = useParams();
@@ -34,78 +33,60 @@ export const AddNewItemModal = (props) => {
   }
   const addObjectToCanvasHandler = (element) => {
     let body = {
-      shopId: shopId,
-      items: [
+      shapes: [
         {
-          uniqueId: 0,
-          shapeId: element.shapeId,
-          objectName: element.name,
-          color: element.color,
-          x: posX,
-          y: posY * -1,
-          w: element.width,
-          h: element.height,
-          rotation: 0,
-          rX: 0,
-          rY: 0,
-          rZ: 0,
+          x: Number(posX) * -1,
+          y: Number(posY),
+          z: 0,
+          width: element.width,
+          depth: element.depth,
+          height: element.height,
+          rotation: 180,
         },
       ],
     };
 
-    const headers = {
-      "Content-Type": "application/json",
-    };
-
     axios
-      .post(API_URL + "/VirtualStore/newElement", JSON.stringify(body), {
-        headers,
-      })
+      .put(API_URL2 + `/VirtualStore/${shopId}/Shapes`, body)
       .then((result) => {
-        result.data.items.forEach((item) => {
-          // console.log(item);
-          setTimeout(() => {
-            AddItemToCanvas({
-              setObjectOnCanvas,
-              catalogue: catalogueRows,
-              key: item.uniqueId,
-              rX: item.rX,
-              rY: item.rY,
-              rZ: item.rZ,
-              uniqueId: item.uniqueId,
-              shapeId: item.shapeId,
-              address: item.address,
-              department: item.department,
-              shape: item.objectName,
-              color: item.color,
-              position: [
-                item.x / 100,
-                item.z / 100 + item.h / 100 / 4,
-                (item.y / 100) * -1,
-              ],
-              shelfs: item.shelfs,
-              allObjects: allObjects,
-              rotation: item.rotation,
-              controlsRef: controlsRef.current,
-              x1: item.x1_frame,
-              x2: item.x2_frame,
-              y1: item.y1_frame,
-              y2: item.y2_frame,
-              attributes: item.attributes,
+        if (result.status === 200) {
+          const data = result.data;
+          const body = {
+            shapeUidList: data.addedUidList,
+          };
+
+          axios
+            .post(API_URL2 + `/VirtualStore/${shopId}/Shapes/uid-filter`, body)
+            .then((result) => {
+              const data = result.data;
+              const reversedData = data.map((el) => {
+                el.x = el.x * -1;
+                return el;
+              });
+
+              reversedData.forEach((el) => {
+                setTimeout(() => {
+                  AddItemToCanvas({
+                    setObjectOnCanvas,
+                    key: el.shapeUid,
+                    shapeUid: el.shapeUid,
+                    shapeId: el.shapeId,
+                    address: el.address,
+                    department: el.department,
+                    shape: el.objectName,
+                    color: el.color,
+                    position: [el.x / 100, el.z / 100, el.y / 100],
+                    allObjects: allObjects,
+                    editMode: editMode,
+                    rotation: el.rotation,
+                  });
+                  toast(`Poprawnie dodano element #${el.shapeUid}`, {
+                    type: "success",
+                  });
+                }, 500);
+              });
             });
-          }, 1000);
-        });
-        toast("Poprawnie dodano element", { type: "success" });
-        ActionsHistory({
-          action: {
-            type: "add",
-            items: result.data.items,
-            timestamp: Date.now(),
-          },
-        });
-      })
-      .catch((err) => {
-        console.log(err);
+        }
       });
     props.setAddItemModalOpen(false);
   };

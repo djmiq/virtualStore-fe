@@ -39,8 +39,19 @@ export const Object = (props) => {
         needsUpdate={true}
       >
         <primitive object={allObjects[props.shape]} attach={"geometry"} />
-        {/* <meshBasicMaterial color={"#" + props.color} /> */}
-        <meshMatcapMaterial color="#EEF5FB" />
+
+        {/* <RoundedBox
+          args={[
+            allObjects[props.shape].parameters.width,
+            allObjects[props.shape].parameters.height,
+            allObjects[props.shape].parameters.depth,
+            0.05,
+            4,
+          ]}
+        >
+          <meshMatcapMaterial color={props.color} />
+        </RoundedBox> */}
+        <meshMatcapMaterial color={props.color} />
 
         {
           <Text

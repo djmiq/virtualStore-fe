@@ -1,13 +1,36 @@
-import React from "react";
+import React, { useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Svg } from "@react-three/drei";
 
-export function Label() {
-  return (
-    <Svg
-      position={[2, 4, 0]}
-      scale={0.01}
-      src="http://localhost:3000/img/icon-fruit.svg"
-      rotateZ={Math.PI / 2}
-    />
-  );
+export function Label(props) {
+  const { camera } = useThree();
+  const labelRef = useRef();
+
+  const { section, x, y } = props;
+
+  // Aktualizuj rotację etykiety tak, aby zawsze była skierowana do kamery
+  useFrame(() => {
+    if (labelRef.current) {
+      labelRef.current.lookAt(camera.position);
+    }
+  });
+  const iconUrl = section.badgeLink;
+  let splitedUrl = [];
+  if (iconUrl) {
+    splitedUrl = iconUrl.split("/");
+  }
+
+  if (iconUrl) {
+    return (
+      <Svg
+        ref={labelRef}
+        position={[x + 0.5, 2, y + 0.5]}
+        // scale to camera zoom
+        name={section.section}
+        scale={0.01}
+        src={"img/labels/" + splitedUrl[splitedUrl.length - 1]}
+        rotateZ={Math.PI / 2}
+      />
+    );
+  }
 }

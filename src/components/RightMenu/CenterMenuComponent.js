@@ -16,18 +16,18 @@ export const CenterMenuComponent = (props) => {
       "Content-Type": "multipart/form-data",
     };
     setMapLoading(true);
-    axios
-      .post(API_URL + "/VirtualStore/pdfToImage", data, {
-        responseType: "blob",
-        headers,
-      })
-      .then((response) => {
-        const imgUrl = URL.createObjectURL(response.data);
-        setBackgroundImage(imgUrl);
-        setTimeout(() => {
-          setMapLoading(false);
-        }, 500);
-      });
+    // axios
+    //   .post(API_URL + "/VirtualStore/pdfToImage", data, {
+    //     responseType: "blob",
+    //     headers,
+    //   })
+    //   .then((response) => {
+    //     const imgUrl = URL.createObjectURL(response.data);
+    //     setBackgroundImage(imgUrl);
+    //     setTimeout(() => {
+    //       setMapLoading(false);
+    //     }, 500);
+    //   });
   }
 
   function eraseMap() {
@@ -36,15 +36,15 @@ export const CenterMenuComponent = (props) => {
       image: null,
       scale: 1,
     };
-    axios
-      .post(API_URL + "/VirtualStore/postBackground", body)
-      .then((response) => {
-        if (response.data.status.success) {
-          setBackgroundImage(null);
-        } else {
-          toast(response.data.status.message, { type: "error" });
-        }
-      });
+    // axios
+    //   .post(API_URL + "/VirtualStore/postBackground", body)
+    //   .then((response) => {
+    //     if (response.data.status.success) {
+    //       setBackgroundImage(null);
+    //     } else {
+    //       toast(response.data.status.message, { type: "error" });
+    //     }
+    //   });
   }
 
   return (

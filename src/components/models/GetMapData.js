@@ -11,14 +11,14 @@ export const getMapData = (setBackgroundImage, setScaleBackground, shopId) => {
   let headers = {
     "Content-Type": "application/json",
   };
-  axios
-    .post(API_URL + "/VirtualStore/map", JSON.stringify(body), { headers })
-    .then((response) => {
-      if (response.data.status.success) {
-        setBackgroundImage(response.data.image);
-        setScaleBackground(response.data.scale);
-      } else {
-        toast(response.data.status.message, { type: "error" });
-      }
-    });
+  // axios
+  //   .post(API_URL + "/VirtualStore/map", JSON.stringify(body), { headers })
+  //   .then((response) => {
+  //     if (response.data.status.success) {
+  //       setBackgroundImage(response.data.image);
+  //       setScaleBackground(response.data.scale);
+  //     } else {
+  //       toast(response.data.status.message, { type: "error" });
+  //     }
+  //   });
 };

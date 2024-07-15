@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect } from "react";
 import "./RightToolbar.scss";
 import { BiMove, BiUndo, BiSave, BiSpreadsheet } from "react-icons/bi";
+import { IoMdPrint } from "react-icons/io";
 import { TbRotate, TbRotate2 } from "react-icons/tb";
 import { MdAddCircleOutline, MdZoomOutMap, MdHelp } from "react-icons/md";
 import { BiSelection } from "react-icons/bi";
@@ -8,12 +9,11 @@ import { useParams } from "react-router-dom";
 import { SaveConfigToAPI } from "../models/SaveConfigToAPI";
 import "react-tooltip/dist/react-tooltip.css";
 import { Tooltip as ReactTooltip } from "react-tooltip";
-import axios from "axios";
-import { API_URL } from "../../env";
-import { toast } from "react-toastify";
 import { SaveMapToAPI } from "../models/SaveMapToAPI";
 import { getMapData } from "../models/GetMapData";
 import { FaMapPin } from "react-icons/fa";
+import { useState } from "react";
+import { LocationPicker } from "./LocationPicker/LocationPicker";
 
 export const RightToolbar = (props) => {
   const {
@@ -33,8 +33,17 @@ export const RightToolbar = (props) => {
     setMapLoading,
     setHelpModalActive,
     setScaleModal,
-    setSettingPOK,
     settingPOK,
+    startStopLocation,
+    setGetLocationsMode,
+    setActiveLocationItem,
+    activeLocationItem,
+    setPointA,
+    setPointB,
+    scLocationsMode,
+    setScLocationsMode,
+    scLocations,
+    setActiveSCItemIndex,
   } = props;
 
   let { shopId } = useParams();
@@ -42,6 +51,16 @@ export const RightToolbar = (props) => {
   const addItemMenuHandler = () => {
     setAddItemModalOpen(true);
   };
+
+  const [showPointsTable, setShowPointsTable] = useState(false);
+  const [showSCTable, setShowSCTable] = useState(false);
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [selectedPoints, setSelectedPoints] = useState(null);
+
+  useEffect(() => {
+    if (!selectedPoints) {
+    }
+  }, [selectedItem]);
 
   return (
     <div className="top-menu-container">
@@ -63,10 +82,60 @@ export const RightToolbar = (props) => {
       </div>
       <div
         className={`item ${settingPOK ? "active" : "disabled"}`}
-        onClick={() => setSettingPOK(!settingPOK)}
         id="pok-icon"
       >
-        <FaMapPin />
+        <FaMapPin
+          onClick={() => {
+            setShowPointsTable(!showPointsTable);
+            setGetLocationsMode((prev) => !prev);
+          }}
+        />
+        {showPointsTable && (
+          <div
+            className="points-table"
+            onMouseLeave={() => {
+              setShowPointsTable(false);
+            }}
+          >
+            <LocationPicker
+              startStopLocation={startStopLocation}
+              activeLocationItem={activeLocationItem}
+              setActiveLocationItem={setActiveLocationItem}
+              setPointA={setPointA}
+              setPointB={setPointB}
+              setGetLocationsMode={setGetLocationsMode}
+            />
+          </div>
+        )}
+      </div>
+      <div
+        className={`item ${scLocationsMode ? "active" : "disabled"}`}
+        id="pok-icon"
+        onClick={() => {
+          setShowSCTable((prev) => !prev);
+        }}
+      >
+        <>SC</>
+        {showSCTable ? (
+          <div className="points-table">
+            <table>
+              {scLocations.map((location, index) => (
+                <tr
+                  onClick={() => {
+                    setActiveSCItemIndex(index);
+                    setScLocationsMode(true);
+                  }}
+                >
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {location.displayName}
+                  </td>
+                  <td>x:{location.x * -1}</td>
+                  <td>x:{location.y}</td>
+                </tr>
+              ))}
+            </table>
+          </div>
+        ) : null}
       </div>
       <div
         className={`item separator ${
@@ -125,7 +194,7 @@ export const RightToolbar = (props) => {
             shopId: shopId,
             sceneData: sceneData,
             setItemEdited: props.setItemEdited,
-            setMapLoading: setMapLoading
+            setMapLoading: setMapLoading,
           });
           SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
             setMapDataLoaded: setMapDataLoaded,
@@ -135,6 +204,15 @@ export const RightToolbar = (props) => {
         id="save-icon"
       >
         <BiSave />
+      </div>
+      <div
+        className={`item ${props.itemEdited ? "active" : "disabled"}`}
+        onClick={() => {
+          window.print();
+        }}
+        id="print-icon"
+      >
+        <IoMdPrint />
       </div>
       <div
         className={`item ${activeItem ? "active" : "disabled"} separator`}
@@ -206,11 +284,6 @@ export const RightToolbar = (props) => {
         place="left"
         html="<b>Cofnij zmianę</b><i> <br> Cofnij ostatnio wprowadzoną zmianę.<br>
         Możesz użyć także skrótu <strong>CTRL + Z</strong> aby cofnąć zmianę.</i>"
-      />
-      <ReactTooltip
-        anchorId="pok-icon"
-        place="left"
-        html="<b>Ustaw punkt POK</b><i>"
       />
     </div>
   );

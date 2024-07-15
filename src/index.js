@@ -4,7 +4,6 @@ import "./index.scss";
 import App from "./App";
 import reportWebVitals from "./reportWebVitals";
 import { createHashRouter, RouterProvider } from "react-router-dom";
-import { TravelingSalesman2 } from "./components/TravelingSalesman/TravelingSalesman2";
 
 const router = createHashRouter([
   {
@@ -12,15 +11,7 @@ const router = createHashRouter([
     element: <App salesman={false} />,
   },
   {
-    path: "/salesman/:shopId/:pathId/:id",
-    element: <TravelingSalesman2 />,
-  },
-  {
-    path: "/salesman/:editMode/:shopId/:zoneId/:uids/:selectedId/:salesmanPathId/:salesmanId/:reportId/",
-    element: <App salesman={true} />,
-  },
-  {
-    path: "/salesman2/:editMode/:shopId/:zoneId/:uids/:selectedId/:salesmanPathId/:salesmanId/:reportId/",
+    path: "/salesman/:shopId/:salesmanMarketplaceId/:salesmanPathId/:additionalParam?",
     element: <App salesman={true} />,
   },
 ]);

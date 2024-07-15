@@ -53,33 +53,29 @@ export const RightAdvancedMenuSection = (props) => {
   };
 
   const sendNewValues = (e, key, activeItemItem) => {
-    const mesh = {
-      uniqueId: activeItemItem.uniqueId,
-      attributes: activeItemItem.userData.attributes,
-    };
-
-    const bodyToSend = {
-      shopId: shopId,
-      items: [mesh],
-    };
-
-    mesh.attributes[key].value = e.target.value;
-    activeItemItem.attributes = mesh.attributes;
-
-    axios
-      .post(API_URL + "/VirtualStore/postAttributes", bodyToSend)
-
-      .then((res) => {
-        if (res.status === 200) {
-          deleteSelected();
-          setTimeout(() => {
-            if (res.data.items.length > 0) {
-              addNewItemToMap(res.data.items);
-            }
-          }, 1000);
-        }
-        activeItemItem.matrixWorldNeedsUpdate = true;
-      });
+    // const mesh = {
+    //   uniqueId: activeItemItem.uniqueId,
+    //   attributes: activeItemItem.userData.attributes,
+    // };
+    // const bodyToSend = {
+    //   shopId: shopId,
+    //   items: [mesh],
+    // };
+    // mesh.attributes[key].value = e.target.value;
+    // activeItemItem.attributes = mesh.attributes;
+    // axios
+    //   .post(API_URL + "/VirtualStore/postAttributes", bodyToSend)
+    //   .then((res) => {
+    //     if (res.status === 200) {
+    //       deleteSelected();
+    //       setTimeout(() => {
+    //         if (res.data.items.length > 0) {
+    //           addNewItemToMap(res.data.items);
+    //         }
+    //       }, 1000);
+    //     }
+    //     activeItemItem.matrixWorldNeedsUpdate = true;
+    //   });
   };
   return (
     attributes &&

@@ -8,8 +8,8 @@ import "react-tooltip/dist/react-tooltip.css";
 import { RightAdvancedMenuSection } from "./RightAdvancedMenuSection";
 import { SetElementAddress } from "./SetElementAddress";
 import { useParams } from "react-router-dom";
+import { API_URL2 } from "../../env";
 import axios from "axios";
-import { API_URL } from "../../env";
 
 export const RightAdvancedMenu = (props) => {
   const {
@@ -21,7 +21,8 @@ export const RightAdvancedMenu = (props) => {
     setArrayItemsToRemove,
     setArrayItemsToAdd,
     splitElements,
-    resetElementAddress,
+    changeAddressOfElement,
+    objectOnCanvas,
   } = props;
   const [activeItem, setActiveItem] = useState(0);
   const [slices, setSlices] = useState(2);
@@ -34,14 +35,12 @@ export const RightAdvancedMenu = (props) => {
       dateTime: resetModeValue,
     };
 
-    axios.post(API_URL + "/VirtualStore/postHistoryBack", body).then((res) => {
-      if (res.data.status === "OK") {
-        window.location.reload();
-      }
-    });
+    // axios.post(API_URL2 + "/VirtualStore/postHistoryBack", body).then((res) => {
+    //   if (res.data.status === "OK") {
+    //     window.location.reload();
+    //   }
+    // });
   };
-
-  const { objectOnCanvas } = props;
 
   useEffect(() => {
     setActiveItem(0);
@@ -75,6 +74,7 @@ export const RightAdvancedMenu = (props) => {
                   setArrayItemsToRemove={setArrayItemsToRemove}
                   setArrayItemsToAdd={setArrayItemsToAdd}
                   selected={selected}
+                  changeAddressOfElement={changeAddressOfElement}
                 />
                 <RightAdvancedMenuSection
                   key={key}
@@ -89,7 +89,7 @@ export const RightAdvancedMenu = (props) => {
                 <div className="button-row">
                   <button
                     onClick={() => {
-                      resetElementAddress(item);
+                      setContextMenuAction("clearAddresses");
                     }}
                   >
                     Wyczyść

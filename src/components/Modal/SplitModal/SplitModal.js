@@ -1,22 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import "./SplitModal.scss";
 import { IoMdClose } from "react-icons/io";
 import { IoIosAddCircle } from "react-icons/io";
-import axios from "axios";
-import { API_URL } from "../../../env";
 
 export const SplitModal = (props) => {
   const [splitRows, setSplitRows] = useState([]);
-  const {
-    selected,
-    setSplitElementModal,
-    setContextMenuAction,
-    AddItemToCanvas,
-    setObjectOnCanvas,
-    allObjects,
-    editMode,
-    controlsRef,
-  } = props;
+  const { selected, setSplitElementModal } = props;
 
   const addEmptyRow = () => {
     const newSplitRows = [...splitRows];
@@ -30,63 +19,11 @@ export const SplitModal = (props) => {
     setSplitRows(newSplitRows);
   };
 
-  const deleteSelected = () => {
-    setContextMenuAction("deleteItem");
-  };
-  const addNewItemToMap = (items) => {
-    items.forEach((item) => {
-      AddItemToCanvas({
-        setObjectOnCanvas,
-        key: item.uniqueId,
-        rX: item.rX,
-        rY: item.rY,
-        rZ: item.rZ,
-        uniqueId: item.uniqueId,
-        shapeId: item.shapeId,
-        address: item.address,
-        department: item.department,
-        shape: item.objectName,
-        color: item.color,
-        position: [
-          item.x / 100,
-          item.z / 100 + item.h / 100 / 2,
-          (item.y / 100) * -1,
-        ],
-        shelfs: item.shelfs,
-        allObjects: allObjects,
-        editMode: editMode,
-        rotation: item.rotation,
-        controlsRef: controlsRef.current,
-        x1: item.x1_frame,
-        x2: item.x2_frame,
-        y1: item.y1_frame,
-        y2: item.y2_frame,
-        attributes: item.attributes,
-      });
-    });
-  };
-
-  const getCatalogueRows = () => {
-    setContextMenuAction("reloadCatalogue");
-  };
-
   const sendToApi = () => {
     const data = { items: [] };
 
     selected.forEach((item) => {
       data.items.push({ id: item.uuid, rows: splitRows });
-    });
-
-    axios.post(API_URL + "/VirtualStore/postElementSplit", data).then((res) => {
-      if (res.data.status.success) {
-        deleteSelected();
-
-        setTimeout(() => {
-          addNewItemToMap(res.data.items);
-        }, 1000);
-
-        setSplitElementModal(false);
-      }
     });
   };
 

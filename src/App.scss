@@ -5,6 +5,7 @@ body {
 
 .App {
   position: relative !important;
+  width: 100%;
 }
 
 .rightMenuTrigger {
@@ -43,4 +44,26 @@ body {
   bottom: 0 !important;
   right: 0 !important;
   left: unset !important;
+}
+
+// css for print:
+@media print {
+  .rightMenuTrigger,
+  .leftMenuTrigger {
+    display: none;
+  }
+
+  canvas {
+    width: 100vw !important;
+    height: 100vh !important;
+    overflow: hidden !important;
+  }
+
+  .top-menu-container {
+    display: none !important;
+  }
+
+  .item3D {
+    display: none !important;
+  }
 }

@@ -1,8 +1,6 @@
-import axios from "axios";
 import React, { useRef } from "react";
 import { useState } from "react";
 import { BsArrowDownShort, BsArrowUpShort } from "react-icons/bs";
-import { API_URL } from "../../env";
 import "./LeftMenuItem.scss";
 
 export const LeftMenuItem = (props) => {
@@ -36,15 +34,15 @@ export const LeftMenuItem = (props) => {
       setItemToogled(!itemToogled);
     } else {
       setLeftMenuOpened(false);
-      axios
-        .post(API_URL + "/VirtualStore/getFilters/" + props.id)
-        .then((response) => {
-          if (response.data.length > 0) {
-            setFilterModal(response.data);
-          } else {
-            setDataType(props.id);
-          }
-        });
+      // axios
+      //   .post(API_URL + "/VirtualStore/getFilters/" + props.id)
+      //   .then((response) => {
+      //     if (response.data.length > 0) {
+      //       setFilterModal(response.data);
+      //     } else {
+      //       setDataType(props.id);
+      //     }
+      //   });
     }
     event.stopPropagation();
   };

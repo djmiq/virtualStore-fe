@@ -1,5 +1,5 @@
 import axios from "axios";
-import { API_URL } from "../../env";
+import { API_URL2 } from "../../env";
 import { toast } from "react-toastify";
 
 export function deleteObject(element, props) {
@@ -7,19 +7,16 @@ export function deleteObject(element, props) {
 
   let items = [];
   element.forEach((item) => {
-    items.push({ uniqueId: item.uuid });
+    items.push(item.uniqueId);
   });
-  let headers = {
-    "Content-Type": "application/json",
-  };
+
   let body = {
-    shopId: shopId,
-    items: items,
+    shapeUidList: items,
   };
 
   axios
-    .post(API_URL + "/VirtualStore/deleteElements", JSON.stringify(body), {
-      headers,
+    .delete(API_URL2 + `/VirtualStore/${shopId}/Shapes`, {
+      data: body,
     })
     .then((response) => {
       if (response.status === 200) {

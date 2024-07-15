@@ -78,34 +78,34 @@ export const CopingGroupElements = (elements, props) => {
 
   // setMapDataLoaded(false);
   setSelected([]);
-  axios
-    .post(API_URL + "/VirtualStore/newElement", JSON.stringify(body), {
-      headers,
-    })
-    .then((response) => {
-      response.data.items.forEach((item) => {
-        AddItemToCanvas({
-          setObjectOnCanvas,
-          key: item.uniqueId,
-          rX: item.rX,
-          rY: item.rY,
-          rZ: item.rZ,
-          uniqueId: item.uniqueId,
-          shapeId: item.shapeId,
-          address: item.address,
-          department: item.department,
-          shape: item.objectName,
-          color: item.color,
-          position: [item.x / 100, item.h / 100 / 2, (item.y / 100) * -1],
-          shelfs: item.shelfs,
-          allObjects: allObjects,
-          attributes: item.attributes,
-        });
-      });
-      setTimeout(() => {
-        SelectItems(sceneData, response.data.items, setSelected);
-        setPastedElements(response.data.items);
-      }, 100);
-    })
-    .then(() => setMapDataLoaded(true));
+  // axios
+  //   .post(API_URL + "/VirtualStore/newElement", JSON.stringify(body), {
+  //     headers,
+  //   })
+  //   .then((response) => {
+  //     response.data.items.forEach((item) => {
+  //       AddItemToCanvas({
+  //         setObjectOnCanvas,
+  //         key: item.uniqueId,
+  //         rX: item.rX,
+  //         rY: item.rY,
+  //         rZ: item.rZ,
+  //         uniqueId: item.uniqueId,
+  //         shapeId: item.shapeId,
+  //         address: item.address,
+  //         department: item.department,
+  //         shape: item.objectName,
+  //         color: item.color,
+  //         position: [item.x / 100, item.h / 100 / 2, (item.y / 100) * -1],
+  //         shelfs: item.shelfs,
+  //         allObjects: allObjects,
+  //         attributes: item.attributes,
+  //       });
+  //     });
+  //     setTimeout(() => {
+  //       SelectItems(sceneData, response.data.items, setSelected);
+  //       setPastedElements(response.data.items);
+  //     }, 100);
+  //   })
+  //   .then(() => setMapDataLoaded(true));
 };

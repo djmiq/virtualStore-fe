@@ -1,0 +1,18 @@
+.locationChooser {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 8px;
+  cursor: pointer;
+  position: relative;
+
+  .circle {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: greenyellow;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

@@ -2,6 +2,10 @@ import React, { useEffect, useRef, Suspense } from "react";
 import * as THREE from "three";
 import { useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
+import axios from "axios";
+import { API_URL2 } from "../../env";
+import { useParams } from "react-router-dom";
+import { Text } from "@react-three/drei";
 
 // function CurrentPossition({ position }) {
 //   const gltf = useLoader(GLTFLoader, "models/arrow/scene.gltf");
@@ -63,11 +67,46 @@ export function Distance(pointA, pointB) {
   return Math.sqrt(x * x + y * y);
 }
 
-export function Path() {
+const StartCircle = ({ position, radius, text, color }) => {
+  const groupRef = useRef();
+
+  return (
+    <group ref={groupRef} position={position} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Zielone kółko */}
+      <mesh>
+        <circleGeometry args={[radius, 32]} />
+        <meshBasicMaterial color={color} />
+      </mesh>
+      {/* Napis w środku kółka */}
+      <Text
+        position={[0, 0, 0.1]} // Umieszczenie napisu powyżej płaszczyzny kółka
+        fontSize={radius / 1.2} // Rozmiar napisu
+        color={"white"} // Kolor napisu
+        anchorX="center" // Wyrównanie tekstu do środka
+        anchorY="middle" // Wyrównanie tekstu do środka
+        rotation={[0, 0, (90 * -Math.PI) / 2]}
+      >
+        {text}
+      </Text>
+    </group>
+  );
+};
+
+export function Path(props) {
+  const { startStopLocation } = props;
+  // const pathPoints = [
+  //   [...ocadoStartLocation, false],
+  //   ...ocadoStartEndOverrides,
+  //   [-90.7, 99.85, false],
+  //   [...ocadoEndLocation, false],
+  // ];
+
   const pathPoints = [
-    [11.69, 2.12, true],
-    [13.85, 6.65, false],
-    [16.61, 4.46, false],
+    [-77.56, 100.42, true],
+    [-81.81, 92.87, false],
+    [-84.1, 100.1, false],
+    [-88.43, 92.87, false],
+    [-90.7, 100.55, false],
   ];
 
   const sphereRef = useRef();
@@ -90,7 +129,7 @@ export function Path() {
           const interpolatedPoints = InterpolatedPath(pointA, pointB, step / 2);
 
           interpolatedPoints.forEach(([x, y]) => {
-            matrix.setPosition(new THREE.Vector3(x, 1.0, y));
+            matrix.setPosition(new THREE.Vector3(x, 0.5, y));
 
             sphereRef.current.setMatrixAt(sphereRef.current.count, matrix);
 
@@ -116,7 +155,25 @@ export function Path() {
         <sphereBufferGeometry args={[0.1, 16, 16]} />
         <meshBasicMaterial />
       </instancedMesh>
-      {/* <CurrentPossition position={[13.85, 6.65]} /> */}
+      {/* <CurrentPossition position={[-84.58, 100.1]} /> */}
+      <StartCircle
+        position={[pathPoints[0][0], 0.6, pathPoints[0][1]]}
+        radius={0.5}
+        text="A"
+        color={0x1abc9c}
+      />
+
+      <StartCircle
+        position={[
+          pathPoints[pathPoints.length - 1][0],
+          0.6,
+          pathPoints[pathPoints.length - 1][1],
+        ]}
+        radius={0.5}
+        text="Z"
+        // red color: 0xe74c3c
+        color={0xe74c3c}
+      />
     </>
   );
 }

@@ -3,7 +3,7 @@ import "./LeftMenuComponent.scss";
 import { RiCloseCircleLine } from "react-icons/ri";
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { API_URL } from "../../env";
+import { API_URL2 } from "../../env";
 import { LeftMenuItem } from "./LeftMenuItem";
 
 export const LeftMenuComponent = (props) => {
@@ -13,16 +13,11 @@ export const LeftMenuComponent = (props) => {
   const [getData, setGetData] = useState(false);
 
   useEffect(() => {
-    const headers = {
-      "Content-Type": "application/json",
-    };
     if (!getData) {
-      axios
-        .post(API_URL + "/VirtualStore/getMenuItems", null, { headers })
-        .then((response) => {
-          setMenuStructure(response.data);
-          setGetData(true);
-        });
+      axios.get(API_URL2 + "/VirtualStore/get-options").then((response) => {
+        setMenuStructure(response.data);
+        setGetData(true);
+      });
     }
   }, [getData]);
 

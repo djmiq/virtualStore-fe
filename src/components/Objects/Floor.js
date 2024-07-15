@@ -1,4 +1,17 @@
+import React, { useEffect } from "react";
+import { useTexture } from "@react-three/drei";
+
 export default function Floor(props) {
+  const texture = useTexture("img/floorTile.jpg");
+
+  useEffect(() => {
+    texture.wrapS = texture.wrapT = 1000;
+    texture.repeat.set(
+      props.floorDimensions[0] + 1 * 400,
+      props.floorDimensions[1] + 1 * 400
+    );
+    texture.needsUpdate = true;
+  }, [texture]);
   return (
     <mesh
       receiveShadow
@@ -15,7 +28,7 @@ export default function Floor(props) {
         ]}
       />
 
-      <meshMatcapMaterial attach="material" color="#fff" />
+      <meshStandardMaterial attach="material" color="#ccc" map={texture} />
     </mesh>
   );
 }

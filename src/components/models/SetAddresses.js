@@ -1,3 +1,1 @@
-export const SetAddresses = (selected) => {
-  // console.log(selected);
-};
+export const SetAddresses = (selected) => {};

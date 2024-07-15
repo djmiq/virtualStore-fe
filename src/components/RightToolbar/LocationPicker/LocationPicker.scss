@@ -1,0 +1,33 @@
+.location-picker {
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 4px;
+    border: 0;
+  }
+
+  td {
+    white-space: nowrap;
+    border-spacing: 0;
+    padding: 2px 4px;
+    // display: fl
+  }
+
+  tr:hover {
+    background-color: #333;
+  }
+
+  .selected {
+    background-color: #333;
+  }
+
+  .circle {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+    background-color: #555;
+    padding: 0;
+  }
+}

@@ -1,9 +1,8 @@
 import { FiEdit } from "react-icons/fi";
 import { useNavigate, useParams } from "react-router-dom";
 
-export const EditButton = (props) => {
-  const { shopId } = props;
-  const { zoneId, uids, selectedId } = useParams();
+export const EditButton = () => {
+  const { zoneId, uids, selectedId, shopId } = useParams();
 
   const navigate = useNavigate();
 

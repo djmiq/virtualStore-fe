@@ -1,42 +1,10 @@
-import axios from "axios";
-import { toast } from "react-toastify";
 import "./SetAddressModal.scss";
-import { API_URL } from "../../../env";
 import { useEffect } from "react";
 
 export const SetAddressModal = (props) => {
   const { selected, setShowAddressModal, defaultValue, shopId } = props;
 
-  const sendUpdateToAPI = (items) => {
-    const body = {
-      shopId: shopId,
-      items: items,
-    };
-    const headers = {
-      "Content-Type": "application/json",
-    };
-    axios
-      .post(API_URL + "/VirtualStore/postElements", JSON.stringify(body), {
-        headers,
-      })
-      .then((response) => {
-        if (response.data.status.success) {
-          const items = response.data.items;
-          items.forEach((item, key) => {
-            if (selected[key].uniqueId === item.uniqueId) {
-              selected[key].children[0].text = item.address;
-              selected[key].address = item.address;
-              selected[key].userData.address = item.address;
-              selected[key].updateMatrix();
-            }
-          });
-          setShowAddressModal(false);
-          toast("Poprawnie zmieniono adres", { type: "success" });
-        } else {
-          toast(response.data.status.message, { type: "error" });
-        }
-      });
-  };
+  const sendUpdateToAPI = (items) => {};
 
   const saveValue = () => {
     const input = document.querySelector("#input-value");
