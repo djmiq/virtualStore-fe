@@ -3,7 +3,7 @@ import { API_URL2 } from "../../env";
 import { toast } from "react-toastify";
 
 export function SaveConfigToAPI(props) {
-  const { shopId, sceneData, setMapLoading } = props;
+  const { shopId, sceneData, setMapLoading, zoneId } = props;
 
   let items = [];
   const scene = sceneData;
@@ -43,7 +43,7 @@ export function SaveConfigToAPI(props) {
 
   setMapLoading(true);
   axios
-    .post(API_URL2 + `/VirtualStore/${shopId}/Shapes`, body)
+    .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes`, body)
     .then((response) => {
       setMapLoading(false);
       if (response.status === 200) {

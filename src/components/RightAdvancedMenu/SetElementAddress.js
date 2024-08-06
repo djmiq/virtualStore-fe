@@ -3,16 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { API_URL2 } from "../../env";
 import { DeleteObject } from "../Objects/DeleteObjects";
-import { set } from "lodash";
+import { set, uniqueId } from "lodash";
 
 export const SetElementAddress = (props) => {
-  const { shopId } = useParams();
+  const { shopId, zoneId } = useParams();
   const [arrayOfElements, setArrayOfElements] = useState([]);
   const [copyArrayOfElements, setCopyArrayOfElements] = useState([]);
   const [checkboxSelected, setCheckboxSelected] = useState(true);
   const [reverse, setReverse] = useState(false);
   const { setArrayItemsToRemove, changeAddressOfElement } = props;
   const [notValidAddress, setNotValidAddress] = useState(false);
+  const [inputValue, setInputValue] = useState("");
 
   const setElementAddress = (uniqueId, element) => {
     if (checkboxSelected) {
@@ -28,7 +29,8 @@ export const SetElementAddress = (props) => {
 
       axios
         .post(
-          API_URL2 + `/VirtualStore/${shopId}/Shapes/${uniqueId}/auto-address`,
+          API_URL2 +
+            `/VirtualStore/${shopId}/${zoneId}/Shapes/${uniqueId}/auto-address`,
           body
         )
         .then((response) => {
@@ -48,7 +50,8 @@ export const SetElementAddress = (props) => {
 
       axios
         .post(
-          API_URL2 + `/VirtualStore/${shopId}/Shapes/${uniqueId}/address`,
+          API_URL2 +
+            `/VirtualStore/${shopId}/${zoneId}/Shapes/${uniqueId}/address`,
           body
         )
         .then((response) => {
@@ -67,6 +70,72 @@ export const SetElementAddress = (props) => {
         setCopyArrayOfElements(response.data);
       });
   }, []);
+
+  const splitAddressToObject = (uniqueId, address) => {
+    let element = {
+      level: "",
+      alley: "",
+      side: "",
+      element: "",
+    };
+
+    const splitAddress = address.split(" ");
+
+    const firstCharacter = address.charAt(0);
+    let level = "";
+    // when 16 then 'S' end
+    switch (firstCharacter) {
+      case "R":
+        level = "99";
+        break;
+      case "T":
+        level = "-1";
+        break;
+      case "N":
+        level = "0";
+        break;
+      case "M":
+        level = "1";
+        break;
+      case "K":
+        level = "2";
+        break;
+      case "X":
+        level = "3";
+        break;
+      case "A":
+        level = "10";
+        break;
+      case "B":
+        level = "11";
+        break;
+      case "C":
+        level = "12";
+        break;
+      case "D":
+        level = "13";
+        break;
+      case "E":
+        level = "14";
+        break;
+      case "F":
+        level = "15";
+        break;
+      case "S":
+        level = "16";
+        break;
+      default:
+        level = "0";
+        break;
+    }
+
+    element.level = level;
+    element.alley = address.charAt(1) + address.charAt(2) + address.charAt(3);
+    element.side = splitAddress[1];
+    element.element = splitAddress[2];
+
+    setElementAddress(uniqueId, element);
+  };
 
   return (
     <div className="set-element-address" style={{ margin: "16px" }}>
@@ -127,6 +196,7 @@ export const SetElementAddress = (props) => {
               const filteredArray = copyArrayOfElements.filter((element) => {
                 return element.address.includes(value);
               });
+              setInputValue(value);
               {
                 /* REGEX: ^([A-Z])\d\d\d \d\d\d \d\d\d$ */
               }
@@ -178,6 +248,21 @@ export const SetElementAddress = (props) => {
               padding: "4px 8px",
             }}
             className="item"
+            onClick={() => {
+              const body = {
+                address: inputValue,
+              };
+              axios
+                .post(
+                  API_URL2 + `/VirtualStore/Shop/${shopId}/add-to-addresses`,
+                  body
+                )
+                .then((res) => {
+                  if (res.status === 200) {
+                    splitAddressToObject(props.item.uniqueId, inputValue);
+                  }
+                });
+            }}
           >
             Dodaj element do bazy
           </div>

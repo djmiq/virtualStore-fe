@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import * as THREE from "three";
+import { useParams } from "react-router-dom";
 
 const handleCanvasClick = (
   event,
@@ -11,7 +12,8 @@ const handleCanvasClick = (
   raycaster,
   activeSCItemIndex,
   setScLocationsMode,
-  setScLocations
+  setScLocations,
+  zoneId
 ) => {
   const { clientX, clientY } = event;
 
@@ -32,6 +34,7 @@ const handleCanvasClick = (
         ...newLocations[activeSCItemIndex],
         x: intersects[0].point.x.toFixed(2),
         y: intersects[0].point.z.toFixed(2),
+        zone: Number(zoneId),
       };
       return newLocations;
     });
@@ -89,6 +92,7 @@ export const SCLocations = (props) => {
   const { camera, scene } = useThree();
   const mouse = useRef(new THREE.Vector2());
   const raycaster = useRef(new THREE.Raycaster());
+  const { zoneId } = useParams();
 
   useEffect(() => {
     if (scLocationsMode) {
@@ -105,7 +109,8 @@ export const SCLocations = (props) => {
           raycaster.current,
           activeSCItemIndex,
           setScLocationsMode,
-          setScLocations
+          setScLocations,
+          zoneId
         );
       canvas.addEventListener("click", handleClick);
       return () => {
@@ -116,15 +121,19 @@ export const SCLocations = (props) => {
 
   return (
     <>
-      {locations.map((location) => (
-        <Rectangle
-          key={location.uid}
-          x={location.x}
-          y={location.y}
-          displayName={location.displayName}
-          fontSize={fontSize}
-        />
-      ))}
+      {locations.map((location) => {
+        if (Number(location.zone) === Number(zoneId)) {
+          return (
+            <Rectangle
+              key={location.uid}
+              x={location.x}
+              y={location.y}
+              displayName={location.displayName}
+              fontSize={fontSize}
+            />
+          );
+        }
+      })}
     </>
   );
 };

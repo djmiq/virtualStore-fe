@@ -1,21 +1,23 @@
 import axios from "axios";
-import { GetAllItems } from "../models/GetAllItems";
 import { API_URL2 } from "../../env";
 import { AddItemToCanvas } from "./AddItemToCanvas";
-import { useParams } from "react-router-dom";
 
 export function addNewElementToCanvas(
   arrayElement,
   shopId,
   setObjectOnCanvas,
-  allObjects
+  allObjects,
+  zoneId
 ) {
   arrayElement.forEach((element) => {
     const body = {
       shapeUidList: [element],
     };
     axios
-      .post(API_URL2 + `/VirtualStore/${shopId}/Shapes/uid-filter`, body)
+      .post(
+        API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/uid-filter`,
+        body
+      )
       .then((response) => {
         const data = response.data;
         const reversedData = data.map((item) => {
@@ -46,7 +48,7 @@ export function addNewElementToCanvas(
 }
 
 export function copyElementToLeft(element, props) {
-  const { shopId, setObjectOnCanvas, allObjects } = props;
+  const { shopId, setObjectOnCanvas, allObjects, zoneId } = props;
   if (element) {
     const body = {
       shapeUidList: [element.uuid],
@@ -54,20 +56,21 @@ export function copyElementToLeft(element, props) {
       direction: 3,
     };
     axios
-      .post(API_URL2 + `/VirtualStore/${shopId}/Shapes/copy`, body)
+      .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
       .then((response) => {
         addNewElementToCanvas(
           response.data.addedUidList,
           shopId,
           setObjectOnCanvas,
-          allObjects
+          allObjects,
+          zoneId
         );
       });
   }
 }
 
 export function copyElementToRight(element, props) {
-  const { shopId, setObjectOnCanvas, allObjects } = props;
+  const { shopId, setObjectOnCanvas, allObjects, zoneId } = props;
   if (element) {
     const body = {
       shapeUidList: [element.uuid],
@@ -81,7 +84,8 @@ export function copyElementToRight(element, props) {
           response.data.addedUidList,
           shopId,
           setObjectOnCanvas,
-          allObjects
+          allObjects,
+          zoneId
         );
       });
   }

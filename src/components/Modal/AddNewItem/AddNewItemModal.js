@@ -18,7 +18,7 @@ export const AddNewItemModal = (props) => {
     editMode,
   } = props;
 
-  const { shopId } = useParams();
+  const { shopId, zoneId } = useParams();
   let posX;
   let posY;
   if (
@@ -47,7 +47,7 @@ export const AddNewItemModal = (props) => {
     };
 
     axios
-      .put(API_URL2 + `/VirtualStore/${shopId}/Shapes`, body)
+      .put(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes`, body)
       .then((result) => {
         if (result.status === 200) {
           const data = result.data;
@@ -56,7 +56,10 @@ export const AddNewItemModal = (props) => {
           };
 
           axios
-            .post(API_URL2 + `/VirtualStore/${shopId}/Shapes/uid-filter`, body)
+            .post(
+              API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/uid-filter`,
+              body
+            )
             .then((result) => {
               const data = result.data;
               const reversedData = data.map((el) => {

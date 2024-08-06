@@ -20,6 +20,7 @@ export const AddItemToCanvas = (props) => {
         rotation={props.rotation}
         sectionId={props.sectionId}
         sectionColors={props.sectionColors}
+        duplicate={props.duplicate}
       />,
     ];
   });

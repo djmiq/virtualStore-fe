@@ -1,50 +1,79 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { useState } from "react";
 import { BsArrowDownShort, BsArrowUpShort } from "react-icons/bs";
 import "./LeftMenuItem.scss";
+import axios from "axios";
+import { API_URL2 } from "../../env";
+import { useParams } from "react-router-dom";
 
 export const LeftMenuItem = (props) => {
   const [itemToogled, setItemToogled] = useState(true);
 
-  const { children, setLeftMenuOpened, setFilterModal, setDataType } = props;
+  const {
+    children,
+    setLeftMenuOpened,
+    setFilterModal,
+    setDataType,
+    dynamicLink,
+    changeColorAndText,
+    parentId,
+  } = props;
+  const [childrenState, setChildrenState] = useState(children);
+  const { shopId, zoneId } = useParams();
+  const [parentIdState, setParentIdState] = useState(parentId);
 
   const itemRef = useRef();
 
   let arrayOfChildren = [];
-  if (children) {
-    children.forEach((child, key) => {
+
+  if (childrenState) {
+    childrenState.forEach((child, key) => {
       arrayOfChildren.push(
         <LeftMenuItem
           key={key}
           name={child.name}
           color={child.color}
           level={props.level + 1}
-          children={child.suboptions}
+          children={child.subOptions}
           id={child.id}
+          parentId={parentIdState}
           setLeftMenuOpened={setLeftMenuOpened}
           setFilterModal={setFilterModal}
           setDataType={setDataType}
+          changeColorAndText={changeColorAndText}
+          dynamicLink={child.dynamicLink}
         />
       );
     });
   }
 
   const clickHandle = (event) => {
-    if (arrayOfChildren.length > 0) {
-      setItemToogled(!itemToogled);
+    axios.get(dynamicLink).then((response) => {
+      setParentIdState(props.id);
+      setChildrenState(response.data);
+      setItemToogled(false);
+    });
+    if (dynamicLink) {
     } else {
-      setLeftMenuOpened(false);
-      // axios
-      //   .post(API_URL + "/VirtualStore/getFilters/" + props.id)
-      //   .then((response) => {
-      //     if (response.data.length > 0) {
-      //       setFilterModal(response.data);
-      //     } else {
-      //       setDataType(props.id);
-      //     }
-      //   });
+      if (arrayOfChildren.length > 0) {
+        setItemToogled(false);
+      } else {
+        // setLeftMenuOpened(false);
+        axios
+          .get(
+            API_URL2 +
+              `/VirtualStore/Shop/${shopId}/${zoneId}/get-report/` +
+              parentId +
+              "|" +
+              props.id
+          )
+          .then((response) => {
+            setLeftMenuOpened(false);
+            changeColorAndText(response.data);
+          });
+      }
+      event.stopPropagation();
     }
-    event.stopPropagation();
   };
 
   const itemStyle = {
@@ -58,7 +87,6 @@ export const LeftMenuItem = (props) => {
     marginTop: "5px",
     marginBottom: "5px",
     paddingLeft: "6px",
-
     cursor: "pointer",
     zIndex: props.level,
   };

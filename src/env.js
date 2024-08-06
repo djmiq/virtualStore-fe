@@ -5,6 +5,7 @@
 // export const API_URL = "http://localhost/hanshow";
 export const API_URL2 = "https://panelweb-dev.pl.auchan.com/VirtualStore_api";
 // export const API_URL2 = "https://panelweb.pl.auchan.com/VirtualStore_apiv2";
+// export const API_URL2 = "http://localhost:5122";
 // export const API_URL = "http://localhost:5228";
 export const DEV_MODE = false;
 

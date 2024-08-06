@@ -24,7 +24,7 @@ import { API_URL2 } from "./env";
 import { AddItemToCanvas } from "./components/models/AddItemToCanvas";
 import { BottomSummaryBar } from "./components/BottomSummaryBar/BottomSummaryBar";
 import { FilterModal } from "./components/Modal/FilterModal/FilterModal";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams, useLocation } from "react-router-dom";
 import { ContextMenu } from "./components/ContextMenu/ContextMenu";
 import {
   copyElementToLeft,
@@ -36,7 +36,7 @@ import { Aligment } from "./components/models/Aligment";
 import { TopBar } from "./components/TopBar/TopBar";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { isNumber } from "lodash";
+import { isNumber, trim } from "lodash";
 import { SaveConfigToAPI } from "./components/models/SaveConfigToAPI";
 import { CopingGroupElements } from "./components/models/CopingGroupElements";
 import { SetAddressModal } from "./components/Modal/SetAddressModal/SetAddressModal";
@@ -60,6 +60,12 @@ import moment from "moment";
 import { Wall } from "./components/Objects/Wall";
 import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSalesman";
 import { SCLocations } from "./components/Objects/SCLocations";
+import { AddWallComponent } from "./components/AddWallComponent";
+import { PrinterButton } from "./components/PrinterButton";
+
+function useQuery() {
+  return new URLSearchParams(useLocation().search);
+}
 
 const App = ({ salesman }) => {
   const [rightMenuOpened, setRightMenuOpened] = useState(false);
@@ -131,14 +137,19 @@ const App = ({ salesman }) => {
   const [scLocationsMode, setScLocationsMode] = useState(false);
   const [activeSCItemIndex, setActiveSCItemIndex] = useState(null);
   const [scLocations, setScLocations] = useState([]);
+  const [addingWallMode, setAddingWallMode] = useState(false);
+
+  const query = useQuery();
+  const shopIdQ = query.get("shopIdQ");
+  const zoneIdQ = query.get("zoneIdQ");
+  const reportIdQ = query.get("reportIdQ");
+  const timingRefresh = query.get("timingRefresh");
 
   const cameraRef = useRef();
 
   appRender.current++;
 
   const { shopId, editMode, selectedId, reportId, zoneId } = useParams();
-
-  console.log(zoneId);
 
   const { extraReportData, fontSize, setColorsAndTexts } = useExtraReportData(
     setDataLoading,
@@ -222,11 +233,24 @@ const App = ({ salesman }) => {
     });
   };
 
+  const getDataInventory = (id) => {
+    axios
+      .get(
+        API_URL2 + `/VirtualStore/Shop/${shopIdQ}/${zoneIdQ}/get-report/` + id
+      )
+      .then((response) => {
+        changeColorAndText(response.data);
+      });
+  };
+
   const splitElements = (element, slices) => {
     axios
-      .post(API_URL2 + `/VirtualStore/${shopId}/Shapes/${element}/split`, {
-        splitNumber: slices,
-      })
+      .post(
+        API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/${element}/split`,
+        {
+          splitNumber: slices,
+        }
+      )
       .then((response) => {
         if (response.data.status.success) {
           const addElements = response.data;
@@ -281,7 +305,10 @@ const App = ({ salesman }) => {
     };
 
     axios
-      .post(API_URL2 + `/VirtualStore/${shopId}/Shapes/clear-addresses`, body)
+      .post(
+        API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/clear-addresses`,
+        body
+      )
       .then((response) => {
         const data = response.data;
         const reversedData = data.map((item) => {
@@ -358,84 +385,92 @@ const App = ({ salesman }) => {
     let maxY = 0;
     let color;
 
-    axios.get(API_URL2 + `/VirtualStore/Shop/${shopId}`).then((response) => {
-      setShopName(response.data.shopName);
-      setPOKposition([response.data.pokX, response.data.pokY]);
-    });
-
-    axios.get(API_URL2 + `/VirtualStore/${shopId}/Shapes`).then((response) => {
-      const data = response.data;
-      const reversedData = data.map((item) => {
-        item.x = item.x * -1;
-        return item;
+    axios
+      .get(API_URL2 + `/VirtualStore/Shop/${shopId || shopIdQ}`)
+      .then((response) => {
+        setShopName(response.data.shopName);
+        setPOKposition([response.data.pokX, response.data.pokY]);
       });
 
-      if (response.status === 200) {
-        if (data.length > 0) {
-          reversedData.forEach((item, key) => {
-            if (minX) {
-              minX = Math.min(Number(minX), Number(item.x));
-            } else {
-              minX = item.x;
-            }
+    axios
+      .get(
+        API_URL2 +
+          `/VirtualStore/${shopId || shopIdQ}/${zoneId || zoneIdQ}/Shapes`
+      )
+      .then((response) => {
+        const data = response.data;
+        const reversedData = data.map((item) => {
+          item.x = item.x * -1;
+          return item;
+        });
 
-            if (maxX) {
-              maxX = Math.max(Number(maxX), Number(item.x));
-            } else {
-              maxX = item.x;
-            }
-
-            if (minY) {
-              minY = Math.min(Number(minY), Number(item.y));
-            } else {
-              minY = item.y;
-            }
-
-            if (maxY) {
-              maxY = Math.max(Number(maxY), Number(item.y));
-            } else {
-              maxY = item.y;
-            }
-
-            if (Number(selectedId) === item.uniqueId) {
-              color = "#000000";
-            } else {
-              const colorObject = sectionColors.find((el) => {
-                return el.sectionId === item.sectionId;
-              });
-              if (colorObject && colorObject.sectionColor) {
-                color = colorObject.sectionColor;
+        if (response.status === 200) {
+          if (data.length > 0) {
+            reversedData.forEach((item, key) => {
+              if (minX) {
+                minX = Math.min(Number(minX), Number(item.x));
               } else {
-                color = "#FFFFFF";
+                minX = item.x;
               }
-            }
 
-            AddItemToCanvas({
-              setObjectOnCanvas,
-              key: item.shapeUid,
-              shapeUid: item.shapeUid,
-              shapeId: item.shapeId,
-              address: item.address,
-              department: item.department,
-              shape: item.objectName,
-              color: color,
-              position: [item.x / 100, item.z / 100, item.y / 100],
-              allObjects: allObjects,
-              editMode: editMode,
-              rotation: item.rotation,
+              if (maxX) {
+                maxX = Math.max(Number(maxX), Number(item.x));
+              } else {
+                maxX = item.x;
+              }
+
+              if (minY) {
+                minY = Math.min(Number(minY), Number(item.y));
+              } else {
+                minY = item.y;
+              }
+
+              if (maxY) {
+                maxY = Math.max(Number(maxY), Number(item.y));
+              } else {
+                maxY = item.y;
+              }
+
+              if (Number(selectedId) === item.uniqueId) {
+                color = "#000000";
+              } else {
+                const colorObject = sectionColors.find((el) => {
+                  return el.sectionId === item.sectionId;
+                });
+                if (colorObject && colorObject.sectionColor) {
+                  color = colorObject.sectionColor;
+                } else {
+                  color = "#FFFFFF";
+                }
+              }
+
+              AddItemToCanvas({
+                setObjectOnCanvas,
+                key: item.shapeUid,
+                shapeUid: item.shapeUid,
+                shapeId: item.shapeId,
+                address: item.address,
+                department: item.department,
+                shape: item.objectName,
+                color: color,
+                position: [item.x / 100, item.z / 100, item.y / 100],
+                allObjects: allObjects,
+                editMode: editMode,
+                rotation: item.rotation,
+                duplicate: item.duplicate,
+              });
+
+              if (key === data.length - 1) {
+                setMapDataLoaded(true);
+              }
             });
-
-            if (key === data.length - 1) {
-              setMapDataLoaded(true);
-            }
-          });
+          } else {
+            setMapDataLoaded(true);
+          }
         } else {
-          setMapDataLoaded(true);
+          toast(response.data.status.message);
         }
-      } else {
-        toast(response.data.status.message);
-      }
-    });
+      });
   };
 
   const Test = (scene) => {
@@ -520,8 +555,30 @@ const App = ({ salesman }) => {
     }
   }, [backgroundImage, selected]);
 
-  // Dlaczego zapisywać mapę do API po każdej zmianie? //
+  useEffect(() => {
+    if (mapDataLoaded) {
+      if (timingRefresh && reportIdQ) {
+        getDataInventory(reportIdQ);
 
+        // clear all intervals
+        for (var i = 1; i < 99999; i++) {
+          window.clearInterval(i);
+        }
+
+        setInterval(() => {
+          getDataInventory(reportIdQ);
+          toast("Dane zostały zaktualizowane", {
+            type: "success",
+            autoClose: 1000,
+          });
+        }, parseInt(timingRefresh) * 1000);
+      } else if (reportIdQ) {
+        getDataInventory(reportIdQ);
+      }
+    }
+  }, [timingRefresh, reportIdQ, mapDataLoaded]);
+
+  // Dlaczego zapisywać mapę do API po każdej zmianie? //
   useEffect(() => {
     if (backgroundImage) {
       SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
@@ -633,34 +690,49 @@ const App = ({ salesman }) => {
 
     // Pobierz ściany
     axios
-      .get(API_URL2 + `/VirtualStore/Shop/${shopId}/walls`)
+      .get(
+        API_URL2 +
+          `/VirtualStore/Shop/${shopId || shopIdQ}/${zoneId || zoneIdQ}/walls`
+      )
       .then((response) => {
         setWalls(response.data);
       });
 
     // Pobierz kolory sekcji
     axios
-      .get(API_URL2 + `/VirtualStore/${shopId}/get-sections-info`)
+      .get(
+        API_URL2 +
+          `/VirtualStore/${shopId || shopIdQ}/${
+            zoneId || zoneIdQ
+          }/get-sections-info`
+      )
       .then((response) => {
         setSectionColors(response.data);
       });
 
     // Pobierz Start Stop Location
     axios
-      .get(API_URL2 + `/VirtualStore/Shop/${shopId}/start-stop-location`)
+      .get(
+        API_URL2 +
+          `/VirtualStore/Shop/${shopId || shopIdQ}/${
+            zoneId || shopIdQ
+          }/start-stop-location`
+      )
       .then((response) => {
         setStartStopLocation(response.data);
       });
 
-    axios.get(API_URL2 + `/VirtualStore/sc`).then((response) => {
-      setScLocations(response.data);
-    });
+    axios
+      .get(API_URL2 + `/VirtualStore/${shopId || shopIdQ}/sc`)
+      .then((response) => {
+        setScLocations(response.data);
+      });
   }, []);
 
   useEffect(() => {
     if (scLocations && scLocations.length > 0) {
       axios
-        .post(API_URL2 + `/VirtualStore/sc`, scLocations)
+        .post(API_URL2 + `/VirtualStore/${shopId || shopIdQ}/sc`, scLocations)
         .then((response) => {
           // console.log(response);
         });
@@ -676,6 +748,7 @@ const App = ({ salesman }) => {
         sceneData: sceneData,
         step: step,
         allObjects: allObjects,
+        zoneId: zoneId,
       });
       setContextMenuAction(null);
     }
@@ -688,6 +761,7 @@ const App = ({ salesman }) => {
         sceneData: sceneData,
         step: step,
         allObjects: allObjects,
+        zoneId: zoneId,
       });
       setContextMenuAction(null);
     }
@@ -698,6 +772,7 @@ const App = ({ salesman }) => {
         objectOnCanvas: objectOnCanvas,
         setObjectOnCanvas: setObjectOnCanvas,
         setSelected: setSelected,
+        zoneId: zoneId,
       });
       setContextMenuAction(null);
     }
@@ -811,6 +886,7 @@ const App = ({ salesman }) => {
           sceneData: sceneData,
           setItemEdited: setItemEdited,
           setMapDataLoaded: setMapDataLoaded,
+          zoneId: zoneId,
         });
         SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
           setMapDataLoaded: setMapDataLoaded,
@@ -847,6 +923,7 @@ const App = ({ salesman }) => {
         objectOnCanvas: objectOnCanvas,
         setObjectOnCanvas: setObjectOnCanvas,
         setSelected: setSelected,
+        zoneId: zoneId,
       });
     } else if (e.keyCode === 40) {
       moveItems("down", step);
@@ -999,6 +1076,7 @@ const App = ({ salesman }) => {
         objectOnCanvas: objectOnCanvas,
         setObjectOnCanvas: setObjectOnCanvas,
         setSelected: setSelected,
+        zoneId: zoneId,
       });
       setScaleModal(false);
       setAddItemModalOpen(false);
@@ -1020,6 +1098,7 @@ const App = ({ salesman }) => {
         objectOnCanvas: objectOnCanvas,
         setObjectOnCanvas: setObjectOnCanvas,
         setSelected: setSelected,
+        zoneId: zoneId,
       });
       setArrayItemsToRemove([]);
       setTimeout(() => {
@@ -1143,7 +1222,8 @@ const App = ({ salesman }) => {
     if (pointA && pointB) {
       axios
         .post(
-          API_URL2 + "/VirtualStore/Shop/" + shopId + "/start-stop-location",
+          API_URL2 +
+            `/VirtualStore/Shop/${shopId}/${zoneId}/start-stop-location`,
           copyObject
         )
         .then((response) => {
@@ -1158,11 +1238,35 @@ const App = ({ salesman }) => {
     }
   }, [pointA, pointB, activeLocationItem]);
 
+  const changeColorAndText = (elements) => {
+    const updatedObjects = objectOnCanvas.map((object) => {
+      const item = elements.find((el) => el.shapeUid === object.props.uniqueId);
+      if (item) {
+        return {
+          ...object,
+          props: {
+            ...object.props,
+            color: new THREE.Color(trim(item.rgb)),
+            address: `${item.display1} \n ${item.display2}`,
+            department: item.department,
+          },
+        };
+      }
+
+      return object;
+    });
+
+    setObjectOnCanvas(updatedObjects);
+  };
+
   return (
     <div
       className="App"
       style={{
-        cursor: getLocationsMode || scLocationsMode ? "crosshair" : "default",
+        cursor:
+          getLocationsMode || scLocationsMode || addingWallMode
+            ? "crosshair"
+            : "default",
       }}
     >
       {!mapDataLoaded && <LoaderComponent />}
@@ -1177,6 +1281,7 @@ const App = ({ salesman }) => {
             setLeftMenuOpened={setLeftMenuOpened}
             setFilterModal={setFilterModal}
             setDataType={setDataType}
+            changeColorAndText={changeColorAndText}
           />
           <EditButton />
         </>
@@ -1193,7 +1298,7 @@ const App = ({ salesman }) => {
           <TopBar shopname={shopName} zones={zones} />
         </>
       )}
-
+      <PrinterButton />
       {editMode === "3" || editMode === "2" ? (
         <>
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
@@ -1202,6 +1307,7 @@ const App = ({ salesman }) => {
             setLeftMenuOpened={setLeftMenuOpened}
             setFilterModal={setFilterModal}
             setDataType={setDataType}
+            changeColorAndText={changeColorAndText}
           />
         </>
       ) : (
@@ -1252,6 +1358,8 @@ const App = ({ salesman }) => {
             scLocations={scLocations}
             scLocationsMode={scLocationsMode}
             setActiveSCItemIndex={setActiveSCItemIndex}
+            addingWallMode={addingWallMode}
+            setAddingWallMode={setAddingWallMode}
           />
 
           {scaleModal && (
@@ -1280,8 +1388,6 @@ const App = ({ salesman }) => {
               </button>
             </div>
           )}
-
-          <ToastContainer position="top-right" autoClose={2500} />
 
           {showAddressModal ? (
             <SetAddressModal
@@ -1493,16 +1599,26 @@ const App = ({ salesman }) => {
             ? walls.map((wall, key) => {
                 return (
                   <Wall
-                    key={key}
+                    wallId={wall.wallId}
                     x={(wall.x / 100) * -1}
                     y={wall.y / 100}
                     width={wall.width / 100}
                     depth={wall.depth / 100}
                     rotation={wall.rotation}
+                    shopId={shopId}
+                    zoneId={zoneId}
                   />
                 );
               })
             : ""}
+
+          {addingWallMode ? (
+            <AddWallComponent
+              shopId={shopId}
+              zoneId={zoneId}
+              setWalls={setWalls}
+            />
+          ) : null}
         </Canvas>
       </Suspense>
       {editMode !== "0" && (
@@ -1568,6 +1684,8 @@ const App = ({ salesman }) => {
           setFilterModal={setFilterModal}
         />
       )}
+
+      <ToastContainer position="top-right" autoClose={2500} />
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { BiMove, BiUndo, BiSave, BiSpreadsheet } from "react-icons/bi";
 import { IoMdPrint } from "react-icons/io";
 import { TbRotate, TbRotate2 } from "react-icons/tb";
 import { MdAddCircleOutline, MdZoomOutMap, MdHelp } from "react-icons/md";
+import { TbWall } from "react-icons/tb";
 import { BiSelection } from "react-icons/bi";
 import { useParams } from "react-router-dom";
 import { SaveConfigToAPI } from "../models/SaveConfigToAPI";
@@ -44,9 +45,11 @@ export const RightToolbar = (props) => {
     setScLocationsMode,
     scLocations,
     setActiveSCItemIndex,
+    addingWallMode,
+    setAddingWallMode,
   } = props;
 
-  let { shopId } = useParams();
+  let { shopId, zoneId } = useParams();
 
   const addItemMenuHandler = () => {
     setAddItemModalOpen(true);
@@ -110,7 +113,7 @@ export const RightToolbar = (props) => {
       </div>
       <div
         className={`item ${scLocationsMode ? "active" : "disabled"}`}
-        id="pok-icon"
+        id="sc-icon"
         onClick={() => {
           setShowSCTable((prev) => !prev);
         }}
@@ -137,6 +140,17 @@ export const RightToolbar = (props) => {
           </div>
         ) : null}
       </div>
+
+      <div
+        className={`item ${addingWallMode ? "active" : "disabled"}`}
+        id="walls-icon"
+        onClick={() => {
+          setAddingWallMode((prev) => !prev);
+        }}
+      >
+        <TbWall />
+      </div>
+
       <div
         className={`item separator ${
           transformControlsMode === "scale" ? "active" : "disabled"
@@ -195,6 +209,7 @@ export const RightToolbar = (props) => {
             sceneData: sceneData,
             setItemEdited: props.setItemEdited,
             setMapLoading: setMapLoading,
+            zoneId: zoneId,
           });
           SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
             setMapDataLoaded: setMapDataLoaded,
@@ -204,15 +219,6 @@ export const RightToolbar = (props) => {
         id="save-icon"
       >
         <BiSave />
-      </div>
-      <div
-        className={`item ${props.itemEdited ? "active" : "disabled"}`}
-        onClick={() => {
-          window.print();
-        }}
-        id="print-icon"
-      >
-        <IoMdPrint />
       </div>
       <div
         className={`item ${activeItem ? "active" : "disabled"} separator`}
@@ -284,6 +290,24 @@ export const RightToolbar = (props) => {
         place="left"
         html="<b>Cofnij zmianę</b><i> <br> Cofnij ostatnio wprowadzoną zmianę.<br>
         Możesz użyć także skrótu <strong>CTRL + Z</strong> aby cofnąć zmianę.</i>"
+      />
+      <ReactTooltip
+        anchorId="pok-icon"
+        place="left"
+        html="<b>Ustaw punkty na mapie</b><i> <br> Po aktywowaniu trybu kliknij dwa razy na mapie<br>
+        Pierwsze kliknięcie <strong>PUNKT START</strong> drugie kliknięcie <strong>PUNKT STOP</strong>.</i>"
+      />
+      <ReactTooltip
+        anchorId="sc-icon"
+        place="left"
+        html="<b>Ustaw punkty Service Counter</b><i> <br> Wybraniu działu kliknij raz na mapie<br>
+        w miejscu w którym znajduje się wybrany dział.</i>"
+      />
+      <ReactTooltip
+        anchorId="walls-icon"
+        place="left"
+        html="<b>Stwórz ściany na sklepie</b><i> <br> Po włączeniu trybu zacznij rysować ściany<br>
+        Każde kolejne kliknięcie to kolejny punkt ściany.</i>"
       />
     </div>
   );

@@ -11,8 +11,12 @@ const router = createHashRouter([
     element: <App salesman={false} />,
   },
   {
-    path: "/salesman/:shopId/:salesmanMarketplaceId/:salesmanPathId/:additionalParam?",
+    path: "/salesman/:shopId/:zoneId/:salesmanMarketplaceId/:salesmanPathId/:additionalParam?",
     element: <App salesman={true} />,
+  },
+  {
+    path: "/report",
+    element: <App salesman={false} />,
   },
 ]);
 

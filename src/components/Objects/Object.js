@@ -1,11 +1,30 @@
-import React from "react";
+import React, { useRef, useState, useEffect } from "react";
+import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
-import { useRef } from "react";
 
 export const Object = (props) => {
-  const { allObjects } = props;
+  const { allObjects, duplicate } = props;
   const objectRef = useRef();
+  const [color, setColor] = useState(props.color);
+  const [isBlack, setIsBlack] = useState(false);
   let fontSize;
+
+  useEffect(() => {
+    if (duplicate) {
+      const interval = setInterval(() => {
+        setIsBlack((prev) => !prev);
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [duplicate]);
+
+  useFrame(() => {
+    if (duplicate) {
+      setColor(isBlack ? "black" : props.color);
+    } else {
+      setColor(props.color);
+    }
+  });
 
   if (props.address && props.address.length === 8) {
     fontSize = 0.23;
@@ -39,38 +58,23 @@ export const Object = (props) => {
         needsUpdate={true}
       >
         <primitive object={allObjects[props.shape]} attach={"geometry"} />
-
-        {/* <RoundedBox
-          args={[
-            allObjects[props.shape].parameters.width,
-            allObjects[props.shape].parameters.height,
-            allObjects[props.shape].parameters.depth,
-            0.05,
-            4,
+        <meshMatcapMaterial color={color} />
+        <Text
+          textAlign="center"
+          anchorX="center"
+          anchorY="middle"
+          position={[
+            0,
+            allObjects[props.shape].parameters.height / 2 + 0.01,
+            0,
           ]}
+          maxWidth={allObjects[props.shape].parameters.width - 0.1}
+          rotation={[-Math.PI / 2, 0, 0]}
+          fontSize={fontSize}
+          color="black"
         >
-          <meshMatcapMaterial color={props.color} />
-        </RoundedBox> */}
-        <meshMatcapMaterial color={props.color} />
-
-        {
-          <Text
-            textAlign="center"
-            anchorX="center"
-            anchorY="middle"
-            position={[
-              0,
-              allObjects[props.shape].parameters.height / 2 + 0.01,
-              0,
-            ]}
-            maxWidth={allObjects[props.shape].parameters.width - 0.1}
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={fontSize}
-            color="black"
-          >
-            {props.address}
-          </Text>
-        }
+          {props.address}
+        </Text>
       </mesh>
     </>
   );

@@ -48,8 +48,13 @@ const StartCircle = ({ position, radius, text, color }) => {
 };
 
 export function TravelingSalesman(props) {
-  const { shopId, salesmanMarketplaceId, salesmanPathId, additionalParam } =
-    useParams();
+  const {
+    shopId,
+    salesmanMarketplaceId,
+    salesmanPathId,
+    additionalParam,
+    zoneId,
+  } = useParams();
 
   const camera = useThree((state) => state.camera);
   const [pathPoints, setPathPoints] = useState([]);
@@ -68,7 +73,7 @@ export function TravelingSalesman(props) {
           const distance = Distance(pointA, pointB);
           const step = 1 / distance;
 
-          const interpolatedPoints = InterpolatedPath(pointA, pointB, step / 2);
+          const interpolatedPoints = InterpolatedPath(pointA, pointB, step);
 
           interpolatedPoints.forEach(([x, y]) => {
             matrix.setPosition(new THREE.Vector3(x, 0.05, y));
@@ -90,7 +95,7 @@ export function TravelingSalesman(props) {
   useEffect(() => {
     axios
       .get(
-        `${API_URL2}/get-path-for-view/${shopId}/${salesmanMarketplaceId}/${salesmanPathId}`
+        `${API_URL2}/Salesman/get-path-for-view/${shopId}/${zoneId}/${salesmanMarketplaceId}/${salesmanPathId}`
       )
       .then((response) => {
         const tempPoints = response.data.checkpoints;
@@ -114,6 +119,7 @@ export function TravelingSalesman(props) {
       {pathPoints && pathPoints.length > 0 && (
         <>
           {pathPoints.map((point, index) => {
+            // point.isPickupPoint = true;
             if (point.isPickupPoint) {
               pointCounter++;
               return (
