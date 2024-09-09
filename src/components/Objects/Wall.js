@@ -45,6 +45,7 @@ export const Wall = (props) => {
     if (isSelected) {
       window.addEventListener("keydown", handleKeyDown);
     }
+    // eslint-disable-next-line
   }, [isSelected]);
 
   const setNewDimension = (wallId, x, y) => {

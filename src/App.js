@@ -62,6 +62,9 @@ import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSales
 import { SCLocations } from "./components/Objects/SCLocations";
 import { AddWallComponent } from "./components/AddWallComponent";
 import { PrinterButton } from "./components/PrinterButton";
+import { GizmoViewport } from "@react-three/drei";
+import CameraController from "./components/Camera/CameraController";
+import { InventoryModal } from "./components/Modal/InventoryModal/InventoryModal";
 
 function useQuery() {
   return new URLSearchParams(useLocation().search);
@@ -138,12 +141,15 @@ const App = ({ salesman }) => {
   const [activeSCItemIndex, setActiveSCItemIndex] = useState(null);
   const [scLocations, setScLocations] = useState([]);
   const [addingWallMode, setAddingWallMode] = useState(false);
+  const [centerAtElementAddress, setCenterAtElementAddress] = useState("");
+  const [showInventoryModal, setShowInventoryModal] = useState(true);
 
   const query = useQuery();
   const shopIdQ = query.get("shopIdQ");
   const zoneIdQ = query.get("zoneIdQ");
   const reportIdQ = query.get("reportIdQ");
   const timingRefresh = query.get("timingRefresh");
+  const inventoryModeQ = query.get("inventoryMode");
 
   const cameraRef = useRef();
 
@@ -602,7 +608,8 @@ const App = ({ salesman }) => {
       editMode === "3" ||
       editMode === "2" ||
       editMode === "1" ||
-      editMode === "0"
+      editMode === "0" ||
+      inventoryModeQ === "true"
     ) {
       let copySelected = [];
       let uuidSelected = [];
@@ -637,8 +644,12 @@ const App = ({ salesman }) => {
             event[0].parent.material.wireframe = true;
           }
           copySelected = [event[0].parent];
-          setShowAddressModal(true);
-          setDefaultAddressModal(event[0].parent.address);
+          if (inventoryModeQ !== "true") {
+            setShowAddressModal(true);
+            setDefaultAddressModal(event[0].parent.address);
+          } else {
+            setShowAddressModal(false);
+          }
         }
       }
       setSelected(copySelected);
@@ -1295,10 +1306,15 @@ const App = ({ salesman }) => {
             setView2D={setView2D}
             started2dPosition={started2dPosition}
           />
-          <TopBar shopname={shopName} zones={zones} />
+          <TopBar
+            shopname={shopName}
+            zones={zones}
+            setCenterAtElementAddress={setCenterAtElementAddress}
+          />
         </>
       )}
-      <PrinterButton />
+      {inventoryModeQ !== "true" && <PrinterButton />}
+
       {editMode === "3" || editMode === "2" ? (
         <>
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
@@ -1445,6 +1461,12 @@ const App = ({ salesman }) => {
           // onWheel={() => wheelHandler()}
           frameloop="demand"
         >
+          <CameraController
+            key={centerAtElementAddress}
+            targetAddress={centerAtElementAddress}
+            sceneData={sceneData}
+            setSelected={setSelected}
+          />
           <SCLocations
             scLocationsMode={scLocationsMode}
             locations={scLocations}
@@ -1519,7 +1541,7 @@ const App = ({ salesman }) => {
           <ambientLight args={[0xffffff]} intensity={1} />
 
           <Test />
-          {/* <GizmoViewport /> */}
+          {/* <GizmoViewport position={[0, 0, 0]} /> */}
           {/* <Stats className="own-stats" /> */}
           {salesman && mapDataLoaded ? <TravelingSalesman /> : ""}
 
@@ -1621,7 +1643,7 @@ const App = ({ salesman }) => {
           ) : null}
         </Canvas>
       </Suspense>
-      {editMode !== "0" && (
+      {editMode !== "0" && inventoryModeQ !== "true" && (
         <RightAdvancedMenu
           advancedMenuActive={advancedMenuActive}
           selected={selected}
@@ -1635,6 +1657,8 @@ const App = ({ salesman }) => {
           changeAddressOfElement={changeAddressOfElement}
         />
       )}
+
+      {inventoryModeQ === "true" && <InventoryModal selected={selected} />}
       {editMode === "2" && (
         <>
           <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />

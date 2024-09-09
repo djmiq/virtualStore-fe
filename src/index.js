@@ -24,3 +24,7 @@ const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<RouterProvider router={router} />);
 
 reportWebVitals();
+
+// report?zoneIdQ=0&shopIdQ=2&reportIdQ=1.2|765&timingRefresh=60&inventoryMode=true
+
+/*  */

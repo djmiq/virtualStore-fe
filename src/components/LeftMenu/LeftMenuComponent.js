@@ -65,7 +65,6 @@ export const LeftMenuComponent = (props) => {
               );
             })}
         </div>
-        <div>{/*bottom*/}</div>
       </div>
     </div>
   );
