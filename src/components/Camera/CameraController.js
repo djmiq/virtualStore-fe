@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { useThree, useFrame } from "@react-three/fiber";
 import { toast } from "react-toastify";
 
@@ -40,6 +40,7 @@ const CameraController = ({ targetAddress, sceneData, setSelected }) => {
         });
       }
     }
+    // eslint-disable-next-line
   }, [sceneData, targetAddress, camera]);
 
   // Funkcja uruchamiana w każdej klatce renderowania

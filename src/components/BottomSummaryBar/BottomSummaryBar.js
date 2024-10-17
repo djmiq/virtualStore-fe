@@ -2,23 +2,19 @@ import React from "react";
 import "./BottomSummaryBar.scss";
 import { useState } from "react";
 import { Oval } from "react-loader-spinner";
-import { useParams } from "react-router-dom";
 import { GetAllItems } from "../models/GetAllItems";
 
 // Komponent BottomSummaryBar
 export const BottomSummaryBar = (props) => {
-  // Pobieranie shopId z parametrów URL
-  let { shopId } = useParams();
-
   // Destrukturyzacja propsów
   const { activeItem, selected, sceneData } = props;
 
   // Definiowanie stanów komponentu
   const [colorpickerActive, setColorpickerActive] = useState(false); // Stan aktywności colorpickera
-  const [comboboxOpened, setComboboxOpened] = useState(false); // Stan otwarcia comboboxa
+  const [comboboxOpened] = useState(false); // Stan otwarcia comboboxa
   const [arrayOfElements, setArrayOfElements] = useState([]); // Tablica elementów
-  const [copyArrayOfElements, setCopyArrayOfElements] = useState([]); // Kopia tablicy elementów
-  const [dataLoaded, setDataLoaded] = useState(false); // Stan załadowania danych
+  const [copyArrayOfElements] = useState([]); // Kopia tablicy elementów
+  const [dataLoaded] = useState(false); // Stan załadowania danych
 
   // Pobieranie wszystkich elementów ze sceny
   let AllItems = GetAllItems(sceneData);
@@ -93,42 +89,7 @@ export const BottomSummaryBar = (props) => {
   };
 
   // Funkcja obsługująca wybór adresu
-  const chooseAddressHandler = (address) => {
-    const body = {
-      shopId: shopId,
-      items: [
-        {
-          uniqueId: activeItem.uuid,
-          address: address,
-          shapeId: activeItem.shapeId,
-          objectName: activeItem.shape,
-          color: activeItem.color,
-          x: Math.round(Number(activeItem.position.x * 100)),
-          y: Math.round(Number(activeItem.position.z * 100)),
-          w: activeItem.geometry.parameters.width * 100,
-          h: activeItem.geometry.parameters.height * 100,
-          rX: activeItem.rotation.x,
-          rY: activeItem.rotation.y,
-          rZ: activeItem.rotation.z,
-        },
-      ],
-    };
-
-    const headers = {
-      "Content-Type": "application/json",
-    };
-    // axios
-    //   .post(API_URL + "/VirtualStore/postElements", JSON.stringify(body), {
-    //     headers,
-    //   })
-    //   .then((response) => {
-    //     let responseItems = response.data.items[0];
-    //     activeItem.children[0].text = responseItems.address;
-    //     activeItem.address = responseItems.address;
-    //     setComboboxOpened(false);
-    //     setSelected([]);
-    //   });
-  };
+  const chooseAddressHandler = (address) => {};
 
   // Funkcja filtrująca elementy na podstawie wprowadzonego tekstu
   const filterElements = (event) => {

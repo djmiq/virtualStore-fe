@@ -2,15 +2,21 @@ import { useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import { Vector2, Raycaster } from "three";
 
+// Komponent GetClickedCoords
 export default function GetClickedCoords(props) {
-  const { camera } = useThree();
+  // Pobieranie kamery i sceny z kontekstu Three.js
+  const { camera, scene } = useThree();
+  // Referencja do raycastera
   const raycaster = useRef(new Raycaster());
+  // Referencja do wektora myszy
   const mouse = useRef(new Vector2());
-  const { scene } = useThree();
+  // Destrukturyzacja propsów
   const { setPointA, setPointB } = props;
 
+  // Tablica do przechowywania punktów kliknięcia
   let points = [null, null];
 
+  // Funkcja obsługująca kliknięcie na kanwie
   const handleCanvasClick = (event) => {
     const { clientX, clientY } = event;
     // Przelicz współrzędne myszy na zakres od -1 do 1
@@ -40,13 +46,14 @@ export default function GetClickedCoords(props) {
     }
   };
 
+  // Dodanie nasłuchiwania na kliknięcie na kanwie
   if (true) {
-    // get canvas
+    // Pobierz element kanwy
     const canvas = document.querySelector("canvas");
     if (!canvas) {
       return;
     }
-    // clickdown
+    // Dodaj nasłuchiwanie na kliknięcie
     canvas.addEventListener("click", (event) => {
       handleCanvasClick(event);
     });
