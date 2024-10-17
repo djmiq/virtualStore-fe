@@ -25,7 +25,6 @@ export const LeftMenuItem = (props) => {
   const itemRef = useRef();
 
   let arrayOfChildren = [];
-
   if (childrenState) {
     childrenState.forEach((child, key) => {
       arrayOfChildren.push(
@@ -58,7 +57,6 @@ export const LeftMenuItem = (props) => {
       if (arrayOfChildren.length > 0) {
         setItemToogled(false);
       } else {
-        // setLeftMenuOpened(false);
         axios
           .get(
             API_URL2 +

@@ -11,10 +11,10 @@ import { SaveConfigToAPI } from "../models/SaveConfigToAPI";
 import "react-tooltip/dist/react-tooltip.css";
 import { Tooltip as ReactTooltip } from "react-tooltip";
 import { SaveMapToAPI } from "../models/SaveMapToAPI";
-import { getMapData } from "../models/GetMapData";
 import { FaMapPin } from "react-icons/fa";
 import { useState } from "react";
 import { LocationPicker } from "./LocationPicker/LocationPicker";
+import { TfiExport } from "react-icons/tfi";
 
 export const RightToolbar = (props) => {
   const {
@@ -47,6 +47,8 @@ export const RightToolbar = (props) => {
     setActiveSCItemIndex,
     addingWallMode,
     setAddingWallMode,
+    setShowExportModal,
+    GetBackgroundData,
   } = props;
 
   let { shopId, zoneId } = useParams();
@@ -76,9 +78,7 @@ export const RightToolbar = (props) => {
       </div>
       <div
         className={`item disabled`}
-        onClick={() =>
-          getMapData(setBackgroundImage, setScaleBackground, shopId)
-        }
+        onClick={() => GetBackgroundData()}
         id="map-icon"
       >
         <BiSpreadsheet />
@@ -202,6 +202,15 @@ export const RightToolbar = (props) => {
         <BiUndo />
       </div>
       <div
+        className={"item disabled"}
+        id="export-icon"
+        onClick={() => {
+          setShowExportModal((prevState) => !prevState);
+        }}
+      >
+        <TfiExport />
+      </div>
+      <div
         className={`item ${props.itemEdited ? "active" : "disabled"}`}
         onClick={() => {
           SaveConfigToAPI({
@@ -308,6 +317,12 @@ export const RightToolbar = (props) => {
         place="left"
         html="<b>Stwórz ściany na sklepie</b><i> <br> Po włączeniu trybu zacznij rysować ściany<br>
         Każde kolejne kliknięcie to kolejny punkt ściany.</i>"
+      />
+      <ReactTooltip
+        anchorId="export-icon"
+        place="left"
+        html="<b>Eksportuj mapę</b><i> <br> Wybierz format (JPG/ PDF)<br>
+        i pobierz plik na dysk komputera.</i>"
       />
     </div>
   );

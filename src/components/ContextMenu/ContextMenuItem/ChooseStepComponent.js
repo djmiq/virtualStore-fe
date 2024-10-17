@@ -12,6 +12,7 @@ export const ChooseStepComponent = (props) => {
 
   return (
     <div>
+      x<input className="quantity" type="number" defaultValue={1} />
       <button
         className={`${step === -2 ? "enable-style" : "button-style"}`}
         onClick={() => copyHandler(-2)}
@@ -30,7 +31,6 @@ export const ChooseStepComponent = (props) => {
       >
         +1
       </button>
-
       <button
         className={`${step === 2 ? "enable-style" : "button-style"}`}
         onClick={() => copyHandler(2)}

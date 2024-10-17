@@ -111,7 +111,7 @@ export const TopBar = (props) => {
                 }}
                 onClick={() => {
                   setSearchValue("");
-                  console.log("clear");
+                  // console.log("clear");
                 }}
               >
                 <IoClose size={15} />

@@ -1,0 +1,96 @@
+.export-modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: #222;
+  z-index: 1000;
+  padding: 20px;
+  color: #eee;
+  border-radius: 5px;
+
+  h1 {
+    font-size: 2rem;
+    margin-bottom: 20px;
+    font-weight: 400;
+  }
+
+  .export-modal__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    .export-modal__content__item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      flex: 1;
+      width: 100%;
+
+      h2 {
+        font-size: 1.5rem;
+        font-weight: 400;
+        margin-right: 16px;
+      }
+
+      .input-group {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      input {
+        width: 100px;
+        padding: 5px;
+        border-radius: 5px;
+        border: 1px solid #555;
+        background-color: #333;
+        color: #eee;
+        margin: 4px;
+      }
+
+      button {
+        padding: 5px 10px;
+        border-radius: 5px;
+        border: none;
+        background-color: #555;
+        color: #eee;
+        cursor: pointer;
+        margin: 0 4px;
+      }
+
+      .active-button {
+        background-color: #007bff;
+        color: #eee;
+      }
+
+      .export-button {
+        background-color: #007bff;
+        color: #eee;
+        font-size: 1rem;
+        padding: 8px;
+        width: 100%;
+      }
+    }
+  }
+
+  .close-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    cursor: pointer;
+    color: #eee;
+    font-size: 1.5rem;
+    transform: translate(50%, -50%);
+    background-color: #555;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+}

@@ -3,66 +3,61 @@ import { useEffect, useState } from "react";
 import { Select } from "./Select";
 import { FaPrint } from "react-icons/fa";
 import { FaPlus, FaMinus } from "react-icons/fa";
-import { uniqueId } from "lodash";
+import axios from "axios";
+import { useLocation } from "react-router-dom";
+import { toast } from "react-toastify";
+import moment from "moment";
+
+function useQuery() {
+  return new URLSearchParams(useLocation().search);
+}
 
 export const InventoryModal = (props) => {
-  const { selected } = props;
+  const { selected, changeColorAndText } = props;
   const [selectedStatus, setSelectedStatus] = useState(null);
-  const [statuses, setStatuses] = useState([
-    {
-      statusId: 0,
-      statusName: "Do liczenia",
-      color: null,
-    },
-    {
-      statusId: 1,
-      statusName: "W trakcie liczenia",
-      color: null,
-    },
-    {
-      statusId: 2,
-      statusName: "Policzone",
-      color: null,
-    },
-    {
-      statusId: 3,
-      statusName: "Do kontroli",
-      color: null,
-    },
-    {
-      statusId: 4,
-      statusName: "Skontrolowane",
-      color: null,
-    },
-    {
-      statusId: 5,
-      statusName: "Zakończone",
-      color: null,
-    },
-  ]);
+  const [statuses, setStatuses] = useState([]);
+  const [statictics, setStatictics] = useState([]);
 
   const [ifPrint, setIfPrint] = useState(false);
   const [ifAddToInventory, setIfAddToInventory] = useState(false);
   const [ifRemoveFromInventory, setIfRemoveFromInventory] = useState(false);
+  const query = useQuery();
+  const shopIdQ = query.get("shopIdQ");
+  const reportIdQ = query.get("reportIdQ");
+  let inventoryId = "";
 
+  if (reportIdQ && reportIdQ.length > 0) {
+    inventoryId = reportIdQ.split("|")[1];
+  }
   const sendRequest = async () => {
-    let bodyItems = [];
     selected.forEach((item) => {
-      bodyItems.push({
-        uniqueId: item.userData.objectId,
-        address: item.userData.address,
-        newStatusId: selectedStatus?.statusId || null,
-        ifPrint: ifPrint,
-        ifAddToInventory: ifAddToInventory,
-        ifRemoveFromInventory: ifRemoveFromInventory,
-      });
+      if (selectedStatus?.statusId || selectedStatus?.statusId === 0)
+        axios
+          .post(
+            "https://panelweb-dev.pl.auchan.com/mApps/CloudPickerStore_api/saveStatuses",
+            {
+              shopId: shopIdQ,
+              inventoryId: Number(inventoryId),
+              statuses: [
+                {
+                  id: item.userData.objectId,
+                  address: item.userData.address,
+                  newStatusId: selectedStatus?.statusId,
+                  ifPrint: ifPrint,
+                  ifAddToInventory: ifAddToInventory,
+                  ifRemoveFromInventory: ifRemoveFromInventory,
+                },
+              ],
+            }
+          )
+          .then((response) => {
+            if (response.data.status.success) {
+              changeColorAndText(selected, selectedStatus.color);
+            } else {
+              toast.error(response.data.status.message, { type: "error" });
+            }
+          });
     });
-
-    console.log(bodyItems);
-    // setIfPrint(false);
-    // setIfAddToInventory(false);
-    // setIfRemoveFromInventory(false);
-    // setSelectedStatus(null);
   };
 
   useEffect(() => {
@@ -75,6 +70,28 @@ export const InventoryModal = (props) => {
       sendRequest();
     }
   }, [selectedStatus, ifPrint, ifAddToInventory, ifRemoveFromInventory]);
+
+  useEffect(() => {
+    axios
+      .post(
+        "https://panelweb-dev.pl.auchan.com/mApps/CloudPickerStore_api/getStatuses",
+        {}
+      )
+      .then((response) => {
+        setStatuses(response.data.statuses);
+      });
+
+    axios
+      .post(
+        "https://panelweb-dev.pl.auchan.com/mApps/CloudPickerStore_api/GetStatistics",
+        {
+          inventoryId: 0,
+        }
+      )
+      .then((response) => {
+        setStatictics(response.data.statistics);
+      });
+  }, []);
 
   return (
     <>
@@ -141,29 +158,72 @@ export const InventoryModal = (props) => {
       )}
 
       <div className="inventory-legend">
-        <div style={{ fontWeight: "bold" }}>LEGENDA:</div>
-        <div>
-          {statuses.map((item) => (
-            <div
-              key={item.statusId}
-              style={{
-                padding: 8,
-                display: "flex",
-                alignItems: "center",
-              }}
-            >
+        <div
+          style={{ flex: 1, justifyContent: "space-between", height: "100%" }}
+        >
+          <div style={{ fontWeight: "bold" }}>LEGENDA:</div>
+          <div style={{ display: "flex", flexWrap: "wrap" }}>
+            {statuses.map((item) => (
               <div
+                key={item.statusId}
                 style={{
-                  width: 8,
-                  height: 8,
-                  backgroundColor: item.color || "white",
-                  borderRadius: 8,
-                  marginRight: 8,
+                  padding: 4,
+                  display: "flex",
+                  alignItems: "center",
+                  width: "40%",
                 }}
-              ></div>
-              <div>{item.statusName}</div>
-            </div>
-          ))}
+              >
+                <div
+                  style={{
+                    width: 8,
+                    height: 8,
+                    backgroundColor: item.color || "white",
+                    borderRadius: 8,
+                    marginRight: 8,
+                  }}
+                ></div>
+                <div>{item.statusName}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: "bold" }}>INFORMACJE:</div>
+          <div className="inventory-info">
+            {statictics ? (
+              <table>
+                <thead>
+                  <td>Data inwent.</td>
+                  <td>Sektor</td>
+                  <td>Adresy do inwent.</td>
+                  <td>Adresy zeskanowane</td>
+                  <td>Druk do kontroli</td>
+                  <td>Druk po kontoli</td>
+                  <td>Wynik</td>
+                </thead>
+                <tr>
+                  <td>
+                    {moment(statictics?.inventoryDate).format("YYYY-MM-DD")}
+                  </td>
+                  <td>{statictics?.sector}</td>
+                  <td>{statictics?.addressesForInventory}</td>
+                  <td>{statictics?.scannedAddresses?.statisticValue}</td>
+                  <td>{statictics?.printsForControl?.statisticValue}</td>
+                  <td>{statictics?.printsAfterControl?.statisticValue}</td>
+                  <td>{statictics?.inventoryResultPercent}%</td>
+                </tr>
+                <tr>
+                  <td colSpan={3}>Godz. Start/Finish</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </table>
+            ) : (
+              ""
+            )}
+          </div>
         </div>
       </div>
     </>

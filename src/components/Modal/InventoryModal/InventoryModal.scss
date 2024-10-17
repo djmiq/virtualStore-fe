@@ -4,7 +4,7 @@
   position: absolute;
   right: 50%;
   top: 50%;
-  transform: translate(50%, -50%);
+  transform: translate(50%, 0);
   padding: 6px;
   z-index: 5000;
   font-size: 10px;
@@ -26,4 +26,44 @@
   padding: 8px;
   user-select: none;
   border-radius: 8px;
+  font-size: 14px;
+  display: flex;
+  width: calc(100% - 40px);
+}
+
+.inventory-info {
+  margin-top: 8px;
+}
+
+.inventory-info table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.inventory-info table th {
+  text-align: left;
+  padding: 4px;
+}
+.inventory-info table thead {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.inventory-info table thead td {
+  font-weight: bold;
+}
+
+.inventory-info table td {
+  padding: 4px;
+  max-width: 85px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.inventory-info table tr:nth-child(odd) {
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.inventory-info table tr:nth-child(even) {
+  background-color: rgba(0, 0, 0, 0.3);
 }

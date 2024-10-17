@@ -78,7 +78,7 @@ export function copyElementToRight(element, props) {
       direction: 3,
     };
     axios
-      .post(API_URL2 + `/VirtualStore/${shopId}/Shapes/copy`, body)
+      .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
       .then((response) => {
         addNewElementToCanvas(
           response.data.addedUidList,

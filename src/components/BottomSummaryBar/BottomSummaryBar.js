@@ -5,31 +5,40 @@ import { Oval } from "react-loader-spinner";
 import { useParams } from "react-router-dom";
 import { GetAllItems } from "../models/GetAllItems";
 
+// Komponent BottomSummaryBar
 export const BottomSummaryBar = (props) => {
+  // Pobieranie shopId z parametrów URL
   let { shopId } = useParams();
 
+  // Destrukturyzacja propsów
   const { activeItem, selected, sceneData } = props;
-  const [colorpickerActive, setColorpickerActive] = useState(false);
-  const [comboboxOpened, setComboboxOpened] = useState(false);
-  const [arrayOfElements, setArrayOfElements] = useState([]);
-  const [copyArrayOfElements, setCopyArrayOfElements] = useState([]);
-  const [dataLoaded, setDataLoaded] = useState(false);
 
+  // Definiowanie stanów komponentu
+  const [colorpickerActive, setColorpickerActive] = useState(false); // Stan aktywności colorpickera
+  const [comboboxOpened, setComboboxOpened] = useState(false); // Stan otwarcia comboboxa
+  const [arrayOfElements, setArrayOfElements] = useState([]); // Tablica elementów
+  const [copyArrayOfElements, setCopyArrayOfElements] = useState([]); // Kopia tablicy elementów
+  const [dataLoaded, setDataLoaded] = useState(false); // Stan załadowania danych
+
+  // Pobieranie wszystkich elementów ze sceny
   let AllItems = GetAllItems(sceneData);
 
+  // Znajdowanie minimalnych wartości pozycji X i Y wśród wszystkich elementów
   let minXMesh = _.minBy(AllItems, (item) => item.position.x);
   let minYMesh = _.minBy(AllItems, (item) => item.position.z);
   let minXGlobal = minXMesh.position.x * 100;
   let minYGlobal = minYMesh.position.z * 100;
 
+  // Definiowanie zmiennych dla minimalnych i maksymalnych wartości pozycji X i Y
   let minX;
   let minY;
   let maxX;
   let maxY;
 
+  // Jeśli wybrano co najmniej dwa elementy, oblicz minimalne i maksymalne wartości pozycji X i Y
   if (selected.length >= 2) {
     selected.forEach((element) => {
-      // MIN X
+      // OBLICZ MIN X
       if (minX) {
         if (minX > element.position.x) {
           minX = element.position.x;
@@ -38,7 +47,7 @@ export const BottomSummaryBar = (props) => {
         minX = element.position.x;
       }
 
-      // MAX X
+      // OBLICZ MAX X
       if (maxX) {
         if (maxX < element.position.x) {
           maxX = element.position.x;
@@ -47,7 +56,7 @@ export const BottomSummaryBar = (props) => {
         maxX = element.position.x;
       }
 
-      // MIN Y
+      // OBLICZ MIN Y
       if (minY) {
         if (minY > element.position.z) {
           minY = element.position.z;
@@ -56,7 +65,7 @@ export const BottomSummaryBar = (props) => {
         minY = element.position.z;
       }
 
-      // MAX Y
+      // OBLICZ MAX Y
       if (maxY) {
         if (maxY < element.position.z) {
           maxY = element.position.z;
@@ -66,20 +75,24 @@ export const BottomSummaryBar = (props) => {
       }
     });
 
+    // Przeliczanie wartości globalnych na lokalne
     minX = (minXGlobal / 100) * -1 + minX;
     maxX = (minXGlobal / 100) * -1 + maxX;
     minY = (minYGlobal / 100) * -1 + minY;
     maxY = (minYGlobal / 100) * -1 + maxY;
   }
 
+  // Funkcja obsługująca aktywację colorpickera
   const colorPickerHandle = () => {
     setColorpickerActive(!colorpickerActive);
   };
 
+  // Funkcja obsługująca otwarcie comboboxa
   const showAddressesHandler = (event) => {
     // setComboboxOpened(true);
   };
 
+  // Funkcja obsługująca wybór adresu
   const chooseAddressHandler = (address) => {
     const body = {
       shopId: shopId,
@@ -117,6 +130,7 @@ export const BottomSummaryBar = (props) => {
     //   });
   };
 
+  // Funkcja filtrująca elementy na podstawie wprowadzonego tekstu
   const filterElements = (event) => {
     let copyMainArray = [...copyArrayOfElements];
     if (event.target.value.length > 0) {
@@ -131,6 +145,7 @@ export const BottomSummaryBar = (props) => {
     }
   };
 
+  // Renderowanie komponentu
   return selected.length === 1 ? (
     <div className="detail-window-container">
       <div className="row separator">

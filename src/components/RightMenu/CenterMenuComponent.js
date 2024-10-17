@@ -2,49 +2,69 @@ import React from "react";
 import "./CenterMenuComponent.scss";
 import { AiFillCloseCircle } from "react-icons/ai";
 import axios from "axios";
-import { API_URL } from "../../env";
+import { API_URL2 } from "../../env";
 import { toast } from "react-toastify";
+import * as THREE from "three";
 
 export const CenterMenuComponent = (props) => {
   const { backgroundImage, setBackgroundImage, shopId, setMapLoading } = props;
 
+  const getBackgroundImage = (shopId) => {
+    axios
+      .get(API_URL2 + `/VirtualStore/Shop/${shopId}/image`)
+      .then((response) => {
+        if (response.status === 200) {
+          const base64Image = response.data.image;
+          const img = new Image();
+          img.src = `data:image/jpeg;base64,${base64Image}`; // Lub "image/png" zależnie od formatu
+
+          img.onload = () => {
+            // Po załadowaniu obrazka, tworzymy teksturę
+            const texture = new THREE.Texture(img);
+            texture.needsUpdate = true;
+
+            // Ustawiamy teksturę w state
+            setBackgroundImage(texture);
+            setTimeout(() => {
+              setMapLoading(false);
+            }, 1000);
+          };
+
+          console.log("Base64 Image:", base64Image); // Zapisanie w konsoli, jeżeli potrzeba
+        }
+      });
+  };
+
   function fileHandler(file) {
     let data = new FormData();
-    data.append("myImg", file);
+    data.append("File", file); // Dodanie pliku jako "File"
+    data.append("Scale", "1"); // Dodanie skali jako wartość
 
     const headers = {
-      "Content-Type": "multipart/form-data",
+      accept: "text/plain",
+      // Ważne jest, aby nie dodawać "Content-Type: multipart/form-data",
+      // ponieważ przeglądarka automatycznie ustawi odpowiednie nagłówki przy użyciu FormData
     };
+
     setMapLoading(true);
-    // axios
-    //   .post(API_URL + "/VirtualStore/pdfToImage", data, {
-    //     responseType: "blob",
-    //     headers,
-    //   })
-    //   .then((response) => {
-    //     const imgUrl = URL.createObjectURL(response.data);
-    //     setBackgroundImage(imgUrl);
-    //     setTimeout(() => {
-    //       setMapLoading(false);
-    //     }, 500);
-    //   });
+    axios
+      .post(API_URL2 + `/VirtualStore/Shop/${shopId}/pdfImage`, data, {
+        responseType: "blob",
+        headers,
+      })
+      .then((response) => {
+        if (response.status === 200) {
+          getBackgroundImage(shopId);
+        }
+      })
+      .catch((error) => {
+        console.error("Error uploading file:", error);
+        setMapLoading(false); // Zatrzymanie loadera w przypadku błędu
+      });
   }
 
   function eraseMap() {
-    const body = {
-      shopId: shopId,
-      image: null,
-      scale: 1,
-    };
-    // axios
-    //   .post(API_URL + "/VirtualStore/postBackground", body)
-    //   .then((response) => {
-    //     if (response.data.status.success) {
-    //       setBackgroundImage(null);
-    //     } else {
-    //       toast(response.data.status.message, { type: "error" });
-    //     }
-    //   });
+    setBackgroundImage(null);
   }
 
   return (

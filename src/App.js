@@ -12,7 +12,7 @@ import {
   useTexture,
   PerspectiveCamera,
 } from "@react-three/drei";
-import { useEffect, useRef, useState, Suspense } from "react";
+import { useEffect, useRef, useState, Suspense, useMemo } from "react";
 import { RightMenu } from "./components/RightMenu/RightMenu";
 import { RightMenuOpener } from "./components/RightMenu/RightMenuOpener";
 import { LeftMenuComponent } from "./components/LeftMenu/LeftMenuComponent";
@@ -50,7 +50,6 @@ import { ScaleBackgroundModal } from "./components/Modal/ScaleBackgroundModal/Sc
 import { SplitModal } from "./components/Modal/SplitModal/SplitModal";
 import { RightAdvancedMenu } from "./components/RightAdvancedMenu/RightAdvancedMenu";
 import { HelpModal } from "./components/Modal/HelpModal/HelpModal";
-import { getMapData } from "./components/models/GetMapData";
 import useExtraReportData from "./components/Hooks/useExtraReportData";
 import GetClickedCoords from "./components/Camera/GetClickedCoords";
 import Floor from "./components/Objects/Floor";
@@ -65,85 +64,96 @@ import { PrinterButton } from "./components/PrinterButton";
 import { GizmoViewport } from "@react-three/drei";
 import CameraController from "./components/Camera/CameraController";
 import { InventoryModal } from "./components/Modal/InventoryModal/InventoryModal";
+import { ExportModal } from "./components/Modal/ExportModal/ExportModal";
+import ArrowMoveItems from "./components/models/ArrowMoveElements";
 
+// Funkcja pomocnicza do pobierania parametrów zapytania z URL
 function useQuery() {
   return new URLSearchParams(useLocation().search);
 }
 
+// Główny komponent aplikacji
 const App = ({ salesman }) => {
-  const [rightMenuOpened, setRightMenuOpened] = useState(false);
-  const [leftMenuOpened, setLeftMenuOpened] = useState(false);
-  const [backgroundImage, setBackgroundImage] = useState();
-  const [backgroundWidth, setBackgroundWidth] = useState(500);
-  const [backgroundHeight, setBackgroundHeight] = useState(500);
-  const [selected, setSelected] = useState([]);
-  const [objectOnCanvas, setObjectOnCanvas] = useState([]);
-  const [addItemModalOpen, setAddItemModalOpen] = useState(false);
+  // Definiowanie stanów komponentu
+  const [rightMenuOpened, setRightMenuOpened] = useState(false); // Stan otwarcia prawego menu
+  const [leftMenuOpened, setLeftMenuOpened] = useState(false); // Stan otwarcia lewego menu
+  const [backgroundImage, setBackgroundImage] = useState(null); // Obraz tła
+  const [backgroundWidth, setBackgroundWidth] = useState(500); // Szerokość tła
+  const [backgroundHeight, setBackgroundHeight] = useState(500); // Wysokość tła
+  const [selected, setSelected] = useState([]); // Wybrane elementy
+  const [objectOnCanvas, setObjectOnCanvas] = useState([]); // Obiekty na kanwie
+  const [addItemModalOpen, setAddItemModalOpen] = useState(false); // Stan otwarcia modala dodawania nowego elementu
   const [transformControlsMode, setTransformControlsMode] =
-    useState("translate");
-  const [rotate15degMode, setRotate15degMode] = useState(true);
-  const [snapRotateNumber, setSnapRotateNumber] = useState();
-  const [mapDataLoaded, setMapDataLoaded] = useState(false);
-  const [showX, setShowX] = useState(true);
-  const [showY, setShowY] = useState(true);
-  const [showZ, setShowZ] = useState(true);
-  const active = selected[0];
-  const canvasRef = useRef();
-  const controlsRef = useRef();
-  const [sceneData, setSceneData] = useState();
-  const appRender = useRef(0);
-  const [itemEdited, setItemEdited] = useState(false);
-  const [view2D, setView2D] = useState(true);
-  const [filterModal, setFilterModal] = useState(null);
-  const [dataType, setDataType] = useState(null);
-  const [contextMenu, setContextMenu] = useState({});
-  const [contextMenuAction, setContextMenuAction] = useState();
-  const [shopName, setShopName] = useState();
-  const [step, setStep] = useState(1);
-  const [showGrid, setShowGrid] = useState(false);
-  const [showAddressModal, setShowAddressModal] = useState(false);
-  const [defaultAddressModal, setDefaultAddressModal] = useState();
-  const [changeAddressModal, setChangeAddressModal] = useState(false);
-  const [splitElementModal, setSplitElementModal] = useState(false);
-  const [catalogueRows, setCatalogueRows] = useState();
-  const copyElements = useRef();
-  const [allObjects, setAllObjects] = useState();
-  const [rotateElModal, setRotateElModal] = useState();
-  const [scaleBackgroundModal, setScaleBackgroundModal] = useState(false);
-  const [scaleBackground, setScaleBackground] = useState(1);
-  const [scaleBackgroundMode, setScaleBackgroundMode] = useState(false);
-  const [myZoom, setMyZoom] = useState(0);
-  const [zones, setZones] = useState([]);
-  const [mapLoading, setMapLoading] = useState(false);
-  const [advancedMenuActive, setAdvancedMenuActive] = useState(false);
-  const [started2dPosition, setStarted2dPosition] = useState();
-  const [helpModalActive, setHelpModalActive] = useState(false);
-  const [pastedElements, setPastedElements] = useState([]);
-  const [scaleModal, setScaleModal] = useState(false);
-  const [dataLoading, setDataLoading] = useState(false);
-  const [mapSettingPosition, setMapSettingPosition] = useState(false);
-  const [settingPOK, setSettingPOK] = useState(false);
-  const [POKposition, setPOKposition] = useState(null);
-  const [centerMap, setCenterMap] = useState([0, 0]);
-  const [floorDimensions, setFloorDimensions] = useState([1, 1]);
-  const [settingCameraZoom, setSettingCameraZoom] = useState(false);
-  const [arrayItemsToRemove, setArrayItemsToRemove] = useState([]);
-  const [arrayItemsToAdd, setArrayItemsToAdd] = useState([]);
-  const [stepToBack, setStepToBack] = useState(1);
-  const [walls, setWalls] = useState([]);
-  const [sectionColors, setSectionColors] = useState([]);
-  const [getLocationsMode, setGetLocationsMode] = useState(false);
-  const [startStopLocation, setStartStopLocation] = useState([]);
-  const [pointA, setPointA] = useState(null);
-  const [pointB, setPointB] = useState(null);
-  const [activeLocationItem, setActiveLocationItem] = useState(null);
-  const [scLocationsMode, setScLocationsMode] = useState(false);
-  const [activeSCItemIndex, setActiveSCItemIndex] = useState(null);
-  const [scLocations, setScLocations] = useState([]);
-  const [addingWallMode, setAddingWallMode] = useState(false);
-  const [centerAtElementAddress, setCenterAtElementAddress] = useState("");
-  const [showInventoryModal, setShowInventoryModal] = useState(true);
+    useState("translate"); // Tryb kontroli transformacji obiektu
+  const [rotate15degMode, setRotate15degMode] = useState(true); // Tryb obrotu o 15 stopni
+  const [snapRotateNumber, setSnapRotateNumber] = useState(); // Liczba kroków obrotu
+  const [mapDataLoaded, setMapDataLoaded] = useState(false); // Stan załadowania danych mapy
+  const [showX, setShowX] = useState(true); // Pokazywanie osi X
+  const [showY, setShowY] = useState(true); // Pokazywanie osi Y
+  const [showZ, setShowZ] = useState(true); // Pokazywanie osi Z
+  const active = selected[0]; // Aktywny wybrany element
+  const canvasRef = useRef(); // Referencja do elementu Canvas
+  const controlsRef = useRef(); // Referencja do elementu kontroli
+  const [sceneData, setSceneData] = useState(); // Dane sceny
+  const appRender = useRef(0); // Licznik renderów aplikacji
+  const [itemEdited, setItemEdited] = useState(false); // Stan edycji elementu
+  const [view2D, setView2D] = useState(true); // Tryb widoku 2D
+  const [filterModal, setFilterModal] = useState(null); // Stan otwarcia modala filtra
+  const [dataType, setDataType] = useState(null); // Typ danych
+  const [contextMenu, setContextMenu] = useState({}); // Stan menu kontekstowego
+  const [contextMenuAction, setContextMenuAction] = useState(); // Akcja menu kontekstowego
+  const [shopName, setShopName] = useState(); // Nazwa sklepu
+  const [step, setStep] = useState(1); // Krok przesunięcia elementów
+  const [showGrid, setShowGrid] = useState(false); // Pokazywanie siatki
+  const [showAddressModal, setShowAddressModal] = useState(false); // Stan otwarcia modala adresu
+  const [defaultAddressModal, setDefaultAddressModal] = useState(); // Domyślny modal adresu
+  const [changeAddressModal, setChangeAddressModal] = useState(false); // Stan otwarcia modala zmiany adresu
+  const [splitElementModal, setSplitElementModal] = useState(false); // Stan otwarcia modala podziału elementu
+  const [catalogueRows, setCatalogueRows] = useState(); // Wiersze katalogu
+  const [copyElements, setCopyElements] = useState(); // Kopiowane elementy
+  const [allObjects, setAllObjects] = useState(); // Wszystkie obiekty
+  const [rotateElModal, setRotateElModal] = useState(); // Stan otwarcia modala obrotu elementów
+  const [scaleBackgroundModal, setScaleBackgroundModal] = useState(false); // Stan otwarcia modala skalowania tła
+  const [scaleBackground, setScaleBackground] = useState(1); // Skala tła
+  const [scaleBackgroundMode, setScaleBackgroundMode] = useState(false); // Tryb skalowania tła
+  const [myZoom, setMyZoom] = useState(0); // Zoom
+  const [zones, setZones] = useState([]); // Strefy
+  const [mapLoading, setMapLoading] = useState(false); // Stan ładowania mapy
+  const [advancedMenuActive, setAdvancedMenuActive] = useState(false); // Stan aktywności zaawansowanego menu
+  const [started2dPosition, setStarted2dPosition] = useState(); // Początkowa pozycja 2D
+  const [helpModalActive, setHelpModalActive] = useState(false); // Stan otwarcia modala pomocy
+  const [pastedElements, setPastedElements] = useState([]); // Wklejone elementy
+  const [scaleModal, setScaleModal] = useState(false); // Stan otwarcia modala skalowania
+  const [dataLoading, setDataLoading] = useState(false); // Stan ładowania danych
+  const [mapSettingPosition, setMapSettingPosition] = useState(false); // Stan ustawiania pozycji mapy
+  const [settingPOK, setSettingPOK] = useState(false); // Stan ustawiania POK
+  const [POKposition, setPOKposition] = useState(null); // Pozycja POK
+  const [centerMap, setCenterMap] = useState([0, 0]); // Centrum mapy
+  const [floorDimensions, setFloorDimensions] = useState([1000, 1000]); // Wymiary podłogi
+  const [settingCameraZoom, setSettingCameraZoom] = useState(false); // Stan ustawiania zoomu kamery
+  const [arrayItemsToRemove, setArrayItemsToRemove] = useState([]); // Elementy do usunięcia
+  const [arrayItemsToAdd, setArrayItemsToAdd] = useState([]); // Elementy do dodania
+  const [stepToBack, setStepToBack] = useState(1); // Krok do cofnięcia
+  const [walls, setWalls] = useState([]); // Ściany
+  const [sectionColors, setSectionColors] = useState([]); // Kolory sekcji
+  const [getLocationsMode, setGetLocationsMode] = useState(false); // Tryb pobierania lokalizacji
+  const [startStopLocation, setStartStopLocation] = useState([]); // Lokalizacja start/stop
+  const [pointA, setPointA] = useState(null); // Punkt A
+  const [pointB, setPointB] = useState(null); // Punkt B
+  const [activeLocationItem, setActiveLocationItem] = useState(null); // Aktywny element lokalizacji
+  const [scLocationsMode, setScLocationsMode] = useState(false); // Tryb lokalizacji SC
+  const [activeSCItemIndex, setActiveSCItemIndex] = useState(null); // Aktywny indeks elementu SC
+  const [scLocations, setScLocations] = useState([]); // Lokalizacje SC
+  const [addingWallMode, setAddingWallMode] = useState(false); // Tryb dodawania ściany
+  const [centerAtElementAddress, setCenterAtElementAddress] = useState(""); // Adres elementu do wycentrowania
+  const [cameraZoom, setCameraZoom] = useState(19); // Zoom kamery
+  const [cameraRotation, setCameraRotation] = useState(0); // Obrót kamery
+  const [showExportModal, setShowExportModal] = useState(false); // Stan otwarcia modala eksportu
+  const [scalePointA, setScalePointA] = useState(null); // Punkt skalowania A
+  const [scalePointB, setScalePointB] = useState(null); // Punkt skalowania B
+  const [scaleDeclareDistance, setScaleDeclareDistance] = useState(null); // Deklarowana odległość skalowania
 
+  // Pobieranie parametrów zapytania z URL
   const query = useQuery();
   const shopIdQ = query.get("shopIdQ");
   const zoneIdQ = query.get("zoneIdQ");
@@ -151,44 +161,48 @@ const App = ({ salesman }) => {
   const timingRefresh = query.get("timingRefresh");
   const inventoryModeQ = query.get("inventoryMode");
 
+  // Referencja do kamery
   const cameraRef = useRef();
 
+  // Inkrementacja licznika renderów aplikacji
   appRender.current++;
 
-  const { shopId, editMode, selectedId, reportId, zoneId } = useParams();
+  // Pobieranie parametrów z URL
+  const { shopId, editMode, selectedId, reportId, zoneId, uids } = useParams();
 
+  // Pobieranie dodatkowych danych raportu
   const { extraReportData, fontSize, setColorsAndTexts } = useExtraReportData(
     setDataLoading,
     reportId !== "0" ? reportId : dataType,
     sceneData
   );
 
+  // Funkcja do renderowania teksturowanej płaszczyzny (mapy z pdf na podłodze)
   function TexturedPlane() {
     const planeRef = useRef();
-    const texture = useTexture(
-      backgroundImage ? backgroundImage : "img/empty.jpg"
-    );
-    const material = new THREE.MeshBasicMaterial({
-      color: "white",
-      map: texture,
-    });
-    material.side = THREE.DoubleSide;
+    const material = useMemo(() => {
+      if (backgroundImage && backgroundImage.isTexture) {
+        return new THREE.MeshBasicMaterial({
+          map: backgroundImage, // Użycie tekstury z backgroundImage
+          side: THREE.DoubleSide, // Ustawienie tekstury dwustronnej, jeśli potrzebne
+        });
+      } else {
+        return new THREE.MeshBasicMaterial({ color: "white" }); // Fallback w przypadku braku tekstury
+      }
+    }, [backgroundImage]); // Użycie useMemo, aby optymalizować tworzenie materiału tylko przy zmianie tekstury
 
-    if (backgroundImage) {
+    if (backgroundImage && backgroundImage !== undefined) {
       return (
         <mesh
           ref={planeRef}
-          position={[0, 0, 0]}
-          onClick={() => setScaleBackgroundModal(true)}
+          position={[0, 0.01, 0]}
           uuid={"background-img-own"}
-          needsUpdate={true}
-          matrixWorldNeedsUpdate={true}
+          scale={scaleBackground}
         >
           <Plane
             args={[backgroundWidth / 50, backgroundHeight / 50]}
             rotation={[-Math.PI / 2, 0, 0]}
             material={material}
-            scale={scaleBackground}
             onClick={(event) => {
               setMapSettingPosition(planeRef.current);
             }}
@@ -200,6 +214,7 @@ const App = ({ salesman }) => {
     }
   }
 
+  // Funkcja do zmiany adresu elementu
   const changeAddressOfElement = (data) => {
     // if data is array?
     const reversedData = data.map((item) => {
@@ -239,6 +254,7 @@ const App = ({ salesman }) => {
     });
   };
 
+  // Funkcja do pobierania danych inwentaryzacyjnych
   const getDataInventory = (id) => {
     axios
       .get(
@@ -249,6 +265,7 @@ const App = ({ salesman }) => {
       });
   };
 
+  // Funkcja do podziału elementów
   const splitElements = (element, slices) => {
     axios
       .post(
@@ -300,6 +317,7 @@ const App = ({ salesman }) => {
       });
   };
 
+  // Funkcja do resetowania adresu elementu
   const resetElementAddress = (elements) => {
     let items = [];
     elements.forEach((item) => {
@@ -355,6 +373,7 @@ const App = ({ salesman }) => {
       });
   };
 
+  // Funkcja do pobierania katalogu
   const getCatalogueRows = () => {
     axios.get(API_URL2 + "/VirtualStore/Catalogue").then((response) => {
       if (response.status === 200) {
@@ -384,6 +403,7 @@ const App = ({ salesman }) => {
     });
   };
 
+  // Funkcja do pobierania obiektów mapy
   const getMapObjects = () => {
     let minX = 0;
     let maxX = 0;
@@ -398,87 +418,211 @@ const App = ({ salesman }) => {
         setPOKposition([response.data.pokX, response.data.pokY]);
       });
 
-    axios
-      .get(
-        API_URL2 +
-          `/VirtualStore/${shopId || shopIdQ}/${zoneId || zoneIdQ}/Shapes`
-      )
-      .then((response) => {
-        const data = response.data;
-        const reversedData = data.map((item) => {
-          item.x = item.x * -1;
-          return item;
-        });
+    if (uids === undefined || uids === "0") {
+      if (!mapDataLoaded) {
+        axios
+          .get(
+            API_URL2 +
+              `/VirtualStore/${shopId || shopIdQ}/${zoneId || zoneIdQ}/Shapes`
+          )
+          .then((response) => {
+            const data = response.data;
+            const reversedData = data.map((item) => {
+              item.x = item.x * -1;
+              return item;
+            });
 
-        if (response.status === 200) {
-          if (data.length > 0) {
-            reversedData.forEach((item, key) => {
-              if (minX) {
-                minX = Math.min(Number(minX), Number(item.x));
-              } else {
-                minX = item.x;
-              }
+            if (response.status === 200) {
+              if (data.length > 0) {
+                reversedData.forEach((item, key) => {
+                  if (minX) {
+                    minX = Math.min(Number(minX), Number(item.x));
+                  } else {
+                    minX = item.x;
+                  }
 
-              if (maxX) {
-                maxX = Math.max(Number(maxX), Number(item.x));
-              } else {
-                maxX = item.x;
-              }
+                  if (maxX) {
+                    maxX = Math.max(Number(maxX), Number(item.x));
+                  } else {
+                    maxX = item.x;
+                  }
 
-              if (minY) {
-                minY = Math.min(Number(minY), Number(item.y));
-              } else {
-                minY = item.y;
-              }
+                  if (minY) {
+                    minY = Math.min(Number(minY), Number(item.y));
+                  } else {
+                    minY = item.y;
+                  }
 
-              if (maxY) {
-                maxY = Math.max(Number(maxY), Number(item.y));
-              } else {
-                maxY = item.y;
-              }
+                  if (maxY) {
+                    maxY = Math.max(Number(maxY), Number(item.y));
+                  } else {
+                    maxY = item.y;
+                  }
 
-              if (Number(selectedId) === item.uniqueId) {
-                color = "#000000";
-              } else {
-                const colorObject = sectionColors.find((el) => {
-                  return el.sectionId === item.sectionId;
+                  if (Number(selectedId) === item.uniqueId) {
+                    color = "#000000";
+                  } else {
+                    const colorObject = sectionColors.find((el) => {
+                      return el.sectionId === item.sectionId;
+                    });
+                    if (colorObject && colorObject.sectionColor) {
+                      color = colorObject.sectionColor;
+                    } else {
+                      color = "#FFFFFF";
+                    }
+                  }
+
+                  AddItemToCanvas({
+                    setObjectOnCanvas,
+                    key: item.shapeUid,
+                    shapeUid: item.shapeUid,
+                    shapeId: item.shapeId,
+                    address: item.address,
+                    department: item.department,
+                    shape: item.objectName,
+                    color: color,
+                    position: [item.x / 100, item.z / 100, item.y / 100],
+                    allObjects: allObjects,
+                    editMode: editMode,
+                    rotation: item.rotation,
+                    duplicate: item.duplicate,
+                  });
+
+                  if (key === data.length - 1) {
+                    setMapDataLoaded(true);
+                  }
                 });
-                if (colorObject && colorObject.sectionColor) {
-                  color = colorObject.sectionColor;
-                } else {
-                  color = "#FFFFFF";
-                }
-              }
-
-              AddItemToCanvas({
-                setObjectOnCanvas,
-                key: item.shapeUid,
-                shapeUid: item.shapeUid,
-                shapeId: item.shapeId,
-                address: item.address,
-                department: item.department,
-                shape: item.objectName,
-                color: color,
-                position: [item.x / 100, item.z / 100, item.y / 100],
-                allObjects: allObjects,
-                editMode: editMode,
-                rotation: item.rotation,
-                duplicate: item.duplicate,
-              });
-
-              if (key === data.length - 1) {
+              } else {
                 setMapDataLoaded(true);
               }
-            });
+            } else {
+              toast(response.data.status.message);
+            }
+          });
+      }
+    } else {
+      const body = {
+        shapeUidList: [],
+      };
+      if (uids?.includes(",")) {
+        uids.split(",").forEach((uid) => {
+          body.shapeUidList.push(uid);
+        });
+      } else {
+        body.shapeUidList.push(uids);
+      }
+
+      axios
+        .post(
+          API_URL2 +
+            `/VirtualStore/${shopId || shopIdQ}/${
+              zoneId || zoneIdQ
+            }/Shapes/uid-filter`,
+          body
+        )
+        .then((response) => {
+          const data = response.data;
+          const reversedData = data.map((item) => {
+            item.x = item.x * -1;
+            return item;
+          });
+
+          if (response.status === 200) {
+            if (data.length > 0) {
+              reversedData.forEach((item, key) => {
+                if (minX) {
+                  minX = Math.min(Number(minX), Number(item.x));
+                } else {
+                  minX = item.x;
+                }
+
+                if (maxX) {
+                  maxX = Math.max(Number(maxX), Number(item.x));
+                } else {
+                  maxX = item.x;
+                }
+
+                if (minY) {
+                  minY = Math.min(Number(minY), Number(item.y));
+                } else {
+                  minY = item.y;
+                }
+
+                if (maxY) {
+                  maxY = Math.max(Number(maxY), Number(item.y));
+                } else {
+                  maxY = item.y;
+                }
+
+                let pointX = (minX + maxX) / 2 / 100;
+                let pointY = (minY + maxY) / 2 / 100;
+                setCenterMap([pointX, pointY]);
+                const width = maxX - minX + 100;
+                const height = maxY - minY + 100;
+
+                if (width > height) {
+                  setCameraRotation(0);
+                } else {
+                  setCameraRotation(1);
+                }
+                // setFloorDimensions([width / 100, height / 100]);
+                // setCameraZoom(Number(width / 8).toFixed(0));
+                // console.log("zoom", Number(width / 8).toFixed(0));
+                let selected;
+                let selectedIdArray;
+                if (selectedId.includes(",")) {
+                  selectedIdArray = selectedId.split(",");
+                } else {
+                  selectedIdArray = [selectedId];
+                }
+                const itemString = item.shapeUid?.toString();
+                if (selectedIdArray.includes(itemString)) {
+                  color = "#000000";
+                  selected = true;
+                } else {
+                  selected = false;
+                  const colorObject = sectionColors.find((el) => {
+                    return el.sectionId === item.sectionId;
+                  });
+                  if (colorObject && colorObject.sectionColor) {
+                    color = colorObject.sectionColor;
+                  } else {
+                    color = "#FFFFFF";
+                  }
+                }
+
+                AddItemToCanvas({
+                  setObjectOnCanvas,
+                  key: item.shapeUid,
+                  shapeUid: item.shapeUid,
+                  shapeId: item.shapeId,
+                  address: item.address,
+                  department: item.department,
+                  shape: item.objectName,
+                  color: color,
+                  position: [item.x / 100, item.z / 100, item.y / 100],
+                  allObjects: allObjects,
+                  editMode: editMode,
+                  rotation: item.rotation,
+                  duplicate: item.duplicate,
+                  selected: selected,
+                });
+
+                if (key === data.length - 1) {
+                  setMapDataLoaded(true);
+                }
+              });
+            } else {
+              setMapDataLoaded(true);
+            }
           } else {
-            setMapDataLoaded(true);
+            toast(response.data.status.message);
           }
-        } else {
-          toast(response.data.status.message);
-        }
-      });
+        });
+    }
   };
 
+  // Funkcja testowa do pobierania danych ze sceny
   const Test = (scene) => {
     const state = useThree((state) => state.scene);
     const { camera } = useThree();
@@ -517,10 +661,12 @@ const App = ({ salesman }) => {
     scene = state;
   };
 
+  // Efekt uruchamiany po zamontowaniu komponentu
   useEffect(() => {
     getCatalogueRows();
   }, []);
 
+  // Efekt uruchamiany po zmianie wierszy katalogu lub kolorów sekcji
   useEffect(() => {
     if (
       catalogueRows &&
@@ -532,6 +678,7 @@ const App = ({ salesman }) => {
     }
   }, [catalogueRows, sectionColors]);
 
+  // Efekt uruchamiany po zmianie trybu kontroli transformacji
   useEffect(() => {
     if (transformControlsMode === "translate") {
       setShowX(true);
@@ -550,6 +697,7 @@ const App = ({ salesman }) => {
     }
   }, [transformControlsMode]);
 
+  // Efekt uruchamiany po zmianie obrazu tła lub wybranych elementów
   useEffect(() => {
     if (backgroundImage) {
       const image = document.createElement("img");
@@ -561,6 +709,7 @@ const App = ({ salesman }) => {
     }
   }, [backgroundImage, selected]);
 
+  // Efekt uruchamiany po zmianie parametrów zapytania lub załadowaniu danych mapy
   useEffect(() => {
     if (mapDataLoaded) {
       if (timingRefresh && reportIdQ) {
@@ -584,7 +733,7 @@ const App = ({ salesman }) => {
     }
   }, [timingRefresh, reportIdQ, mapDataLoaded]);
 
-  // Dlaczego zapisywać mapę do API po każdej zmianie? //
+  // Efekt uruchamiany po zmianie obrazu tła lub skali tła
   useEffect(() => {
     if (backgroundImage) {
       SaveMapToAPI(sceneData.children, shopId, scaleBackground, {
@@ -594,6 +743,7 @@ const App = ({ salesman }) => {
     }
   }, [backgroundImage, scaleBackground]);
 
+  // Warunek sprawdzający, czy element został edytowany
   if (itemEdited === true) {
     window.onbeforeunload = (event) => {
       event.preventDefault();
@@ -603,6 +753,33 @@ const App = ({ salesman }) => {
     window.onbeforeunload = null;
   }
 
+  // Funkcja do pobierania danych tła
+  const GetBackgroundData = () => {
+    setMapDataLoaded(false);
+    axios
+      .get(API_URL2 + `/VirtualStore/Shop/${shopId}/image`)
+      .then((response) => {
+        const base64Image = response.data.image;
+        console.log(base64Image);
+        const img = new Image();
+        img.src = `data:image/jpeg;base64,${base64Image}`; // Lub "image/png" zależnie od formatu
+
+        img.onload = () => {
+          // Po załadowaniu obrazka, tworzymy teksturę
+          const texture = new THREE.Texture(img);
+          texture.needsUpdate = true;
+
+          // Ustawiamy teksturę w state
+          setBackgroundImage(texture);
+          setTimeout(() => {
+            setMapDataLoaded(true);
+          }, 1000);
+        };
+        setScaleBackground(response.data.scale);
+      });
+  };
+
+  // Funkcja do obsługi zaznaczenia elementu
   const setSelectedHandle = (event) => {
     if (
       editMode === "3" ||
@@ -656,12 +833,13 @@ const App = ({ salesman }) => {
     }
   };
 
+  // Warunek sprawdzający, czy aktywny element jest w trybie obrotu i czy tryb obrotu o 15 stopni jest włączony
   if (active && transformControlsMode === "rotate" && rotate15degMode) {
     const roundedY = Math.round(THREE.MathUtils.radToDeg(active.rotation._y));
     active.rotation._y = THREE.MathUtils.degToRad(roundedY);
   }
 
-  // Skalowanie mapy:
+  // Warunek sprawdzający, czy tryb kontroli transformacji to "scale"
   if (transformControlsMode === "scale") {
     if (active) {
       // active.scale.y = active.scale.x;
@@ -669,6 +847,7 @@ const App = ({ salesman }) => {
     }
   }
 
+  // Efekt uruchamiany po zmianie trybu obrotu o 15 stopni
   useEffect(() => {
     if (rotate15degMode) {
       setSnapRotateNumber(15);
@@ -677,18 +856,21 @@ const App = ({ salesman }) => {
     }
   }, [rotate15degMode]);
 
+  // Efekt uruchamiany po zmianie typu danych
   useEffect(() => {
     if (dataType !== null) {
       setColorsAndTexts(sceneData, extraReportData, fontSize);
     }
   }, [dataType]);
 
+  // Efekt uruchamiany po zmianie danych sceny lub dodatkowych danych raportu
   useEffect(() => {
     if (sceneData && extraReportData && extraReportData.length > 0) {
       setColorsAndTexts(sceneData, extraReportData, fontSize);
     }
   }, [sceneData, extraReportData]);
 
+  // Efekt uruchamiany po zamontowaniu komponentu
   useEffect(() => {
     document.addEventListener("click", (e) => {
       if (e.type === "click") {
@@ -740,6 +922,7 @@ const App = ({ salesman }) => {
       });
   }, []);
 
+  // Efekt uruchamiany po zmianie lokalizacji SC
   useEffect(() => {
     if (scLocations && scLocations.length > 0) {
       axios
@@ -750,6 +933,7 @@ const App = ({ salesman }) => {
     }
   }, [scLocations]);
 
+  // Efekt uruchamiany po zmianie akcji menu kontekstowego
   useEffect(() => {
     if (contextMenuAction === "copyToLeft") {
       copyElementToLeft(...selected, {
@@ -852,38 +1036,34 @@ const App = ({ salesman }) => {
     }
   }, [contextMenuAction]);
 
+  // Dodanie nasłuchiwania na zmianę rozmiaru okna
   window.addEventListener("resize", onWindowResize, false);
 
+  // Funkcja do obsługi zmiany rozmiaru okna
   function onWindowResize() {
     const appContainer = document.querySelector(".App");
     appContainer.style.width = window.innerWidth + "px";
     appContainer.style.height = window.innerHeight + "px";
   }
 
+  // Dodanie nasłuchiwania na naciśnięcie klawisza
   document.onkeydown = checkKey;
   function checkKey(e) {
-    let step = 0.01;
-    if (e.keyCode === 38) {
-      moveItems("up", step);
-    }
-
     // COPY ELEMENTS:
     if (e.keyCode === 67 && !advancedMenuActive) {
       if (e.ctrlKey) {
-        copyElements.current = selected;
+        setCopyElements(selected);
       }
     }
 
     // PASTE ELEMENTS:
     if (e.keyCode === 86 && !advancedMenuActive) {
       if (e.ctrlKey) {
-        CopingGroupElements(copyElements.current, {
+        CopingGroupElements(copyElements, {
           shopId: shopId,
           setObjectOnCanvas: setObjectOnCanvas,
           allObjects: allObjects,
-          sceneData: sceneData,
-          setSelected: setSelected,
-          setPastedElements: setPastedElements,
+          zoneId: zoneId,
         });
       }
     }
@@ -936,32 +1116,6 @@ const App = ({ salesman }) => {
         setSelected: setSelected,
         zoneId: zoneId,
       });
-    } else if (e.keyCode === 40) {
-      moveItems("down", step);
-    } else if (e.keyCode === 37) {
-      moveItems("left", step);
-    } else if (e.keyCode === 39) {
-      moveItems("right", step);
-    }
-
-    if (e.keyCode === 38 && e.ctrlKey) {
-      moveItems("up", 0.1);
-    } else if (e.keyCode === 40 && e.ctrlKey) {
-      moveItems("down", 0.1);
-    } else if (e.keyCode === 37 && e.ctrlKey) {
-      moveItems("left", 0.1);
-    } else if (e.keyCode === 39 && e.ctrlKey) {
-      moveItems("right", 0.1);
-    }
-
-    if (e.keyCode === 38 && e.shiftKey) {
-      moveItems("up", 1);
-    } else if (e.keyCode === 40 && e.shiftKey) {
-      moveItems("down", 1);
-    } else if (e.keyCode === 37 && e.shiftKey) {
-      moveItems("left", 1);
-    } else if (e.keyCode === 39 && e.shiftKey) {
-      moveItems("right", 1);
     }
 
     // ALT + S: Zapis pozycji kamery
@@ -979,60 +1133,12 @@ const App = ({ salesman }) => {
     }
   }
 
-  const moveItems = (direction, step) => {
-    if (direction === "up") {
-      selected.forEach((item) => {
-        item.position.set(
-          item.position.x,
-          item.position.y,
-          item.position.z - step
-        );
-        item.updateMatrix();
-      });
-    }
-    if (direction === "down") {
-      selected.forEach((item) => {
-        item.position.set(
-          item.position.x,
-          item.position.y,
-          item.position.z + step
-        );
-        item.updateMatrix();
-      });
-    }
-    if (direction === "left") {
-      selected.forEach((item) => {
-        item.position.set(
-          item.position.x - step,
-          item.position.y,
-          item.position.z
-        );
-        item.updateMatrix();
-      });
-    }
-    if (direction === "right") {
-      selected.forEach((item) => {
-        item.position.set(
-          item.position.x + step,
-          item.position.y,
-          item.position.z
-        );
-        item.updateMatrix();
-      });
-    }
-  };
-
-  const wheelHandler = () => {
-    if (controlsRef.current && controlsRef.current.object.zoom) {
-      setMyZoom(controlsRef.current.object.zoom);
-    }
-  };
-
+  // Efekt uruchamiany po zmianie wybranych elementów
   useEffect(() => {
     if (selected.length > 0 && editMode !== "0") {
-      setAdvancedMenuActive(true);
+      // setAdvancedMenuActive(true);
     } else {
-      setAdvancedMenuActive(false);
+      // setAdvancedMenuActive(false);
     }
 
     if (selected && selected.length > 0) {
@@ -1042,6 +1148,7 @@ const App = ({ salesman }) => {
     }
   }, [selected]);
 
+  // Efekt uruchamiany po zmianie pozycji POK
   useEffect(() => {
     if (settingPOK) {
       const body = {
@@ -1060,47 +1167,48 @@ const App = ({ salesman }) => {
     }
   }, [POKposition]);
 
+  // Funkcja do zapisywania skali
   const saveScale = () => {
-    const AllItems = sceneData.children[0].children;
-    let scaleElement = [];
-    let scaleCalc = 1;
-    AllItems.forEach((item) => {
-      if (item.address === "SKALA") {
-        scaleElement.push(item);
-      }
-    });
+    if (scalePointA && scalePointB && scaleDeclareDistance) {
+      const distanceAtoB = Math.sqrt(
+        Math.pow(scalePointA.x - scalePointB.x, 2) +
+          Math.pow(scalePointA.z - scalePointB.z, 2)
+      );
 
-    scaleElement.forEach((item) => {
-      if (item.scale.x !== 1) {
-        scaleCalc = scaleBackground / item.scale.x;
-      }
-    });
+      const scale = scaleDeclareDistance / distanceAtoB / 100;
 
-    if (scaleCalc) {
-      setScaleBackground(scaleCalc);
-      SaveMapToAPI(sceneData.children, shopId, scaleCalc, {
-        setMapDataLoaded: setMapDataLoaded,
-        setMapLoading: setMapLoading,
-      });
-      deleteObject(scaleElement, {
-        shopId: shopId,
-        objectOnCanvas: objectOnCanvas,
-        setObjectOnCanvas: setObjectOnCanvas,
-        setSelected: setSelected,
-        zoneId: zoneId,
-      });
-      setScaleModal(false);
-      setAddItemModalOpen(false);
-      setTransformControlsMode("translate");
+      let data = new FormData();
+      data.append("Scale", scale); // Dodanie skali jako wartość
+
+      const headers = {
+        accept: "text/plain",
+      };
+
+      setMapLoading(true);
+      axios
+        .post(API_URL2 + `/VirtualStore/Shop/${shopId}/pdfImage`, data, {
+          responseType: "blob",
+          headers,
+        })
+        .then((response) => {
+          setScalePointA(null);
+          setScalePointB(null);
+          setScaleDeclareDistance(null);
+          setScaleModal(false);
+          setScaleBackground(scale);
+
+          setTimeout(() => {
+            setMapLoading(false);
+          }, 500);
+        })
+        .catch((error) => {
+          console.error("Error uploading file:", error);
+          setMapLoading(false); // Zatrzymanie loadera w przypadku błędu
+        });
     }
   };
 
-  useEffect(() => {
-    if (editMode === "3") {
-      getMapData(setBackgroundImage, setScaleBackground, shopId);
-    }
-  }, [mapDataLoaded, editMode, shopId]);
-
+  // Efekt uruchamiany po zmianie elementów do usunięcia
   useEffect(() => {
     const copy = [...arrayItemsToRemove];
     if (arrayItemsToRemove && arrayItemsToRemove.length > 0) {
@@ -1118,6 +1226,7 @@ const App = ({ salesman }) => {
     }
   }, [arrayItemsToRemove]);
 
+  // Efekt uruchamiany po zmianie elementów do dodania
   useEffect(() => {
     if (arrayItemsToAdd && arrayItemsToAdd.length > 0) {
       arrayItemsToAdd.forEach((item) => {
@@ -1152,6 +1261,7 @@ const App = ({ salesman }) => {
     }
   }, [arrayItemsToAdd]);
 
+  // Efekt uruchamiany po zmianie ścian
   useEffect(() => {
     // get minx and maxx form walls
     let minX;
@@ -1192,9 +1302,24 @@ const App = ({ salesman }) => {
       const width = maxX - minX + 100;
       const height = maxY - minY + 100;
       setFloorDimensions([width / 100, height / 100]);
+
+      // Calculate zoom to window width and move camera to cameraZoom
+      const windowWidth = window.innerWidth;
+      const windowHeight = window.innerHeight;
+      const aspect = windowWidth / windowHeight;
+      const widthAspect = width / height;
+      let zoom = 0;
+      if (widthAspect > aspect) {
+        zoom = width / 85;
+      } else {
+        zoom = height / 85;
+      }
+      setCameraZoom(Number(zoom).toFixed(0));
+      console.log("zoom", Number(zoom).toFixed(0));
     }
   }, [walls]);
 
+  // Efekt uruchamiany po zmianie punktów A i B oraz aktywnego elementu lokalizacji
   useEffect(() => {
     const copyObject = { ...startStopLocation };
 
@@ -1249,6 +1374,7 @@ const App = ({ salesman }) => {
     }
   }, [pointA, pointB, activeLocationItem]);
 
+  // Funkcja do zmiany koloru i tekstu elementów
   const changeColorAndText = (elements) => {
     const updatedObjects = objectOnCanvas.map((object) => {
       const item = elements.find((el) => el.shapeUid === object.props.uniqueId);
@@ -1258,7 +1384,7 @@ const App = ({ salesman }) => {
           props: {
             ...object.props,
             color: new THREE.Color(trim(item.rgb)),
-            address: `${item.display1} \n ${item.display2}`,
+            address: `${item.display1} \n ${item.display2} \n ${item.dataPercent}`,
             department: item.department,
           },
         };
@@ -1270,12 +1396,36 @@ const App = ({ salesman }) => {
     setObjectOnCanvas(updatedObjects);
   };
 
+  // Funkcja do zmiany koloru na HEX
+  const changeColorToHEX = (elements, color) => {
+    const updatedObjects = objectOnCanvas.map((object) => {
+      const item = elements.find((el) => {
+        return el.uniqueId === object.props.uniqueId;
+      });
+
+      if (item) {
+        return {
+          ...object,
+          props: {
+            ...object.props,
+            color: new THREE.Color(color),
+          },
+        };
+      }
+
+      return object;
+    });
+
+    setObjectOnCanvas(updatedObjects);
+    setSelected([]);
+  };
+
   return (
     <div
       className="App"
       style={{
         cursor:
-          getLocationsMode || scLocationsMode || addingWallMode
+          getLocationsMode || scLocationsMode || addingWallMode || scaleModal
             ? "crosshair"
             : "default",
       }}
@@ -1313,7 +1463,7 @@ const App = ({ salesman }) => {
           />
         </>
       )}
-      {inventoryModeQ !== "true" && <PrinterButton />}
+      {inventoryModeQ !== "true" && uids === "0" && <PrinterButton />}
 
       {editMode === "3" || editMode === "2" ? (
         <>
@@ -1376,33 +1526,74 @@ const App = ({ salesman }) => {
             setActiveSCItemIndex={setActiveSCItemIndex}
             addingWallMode={addingWallMode}
             setAddingWallMode={setAddingWallMode}
+            setShowExportModal={setShowExportModal}
+            GetBackgroundData={GetBackgroundData}
+          />
+
+          <ExportModal
+            isOpen={showExportModal}
+            onClose={() => {
+              setShowExportModal(false);
+            }}
+            scene={sceneData}
+            camera={cameraRef.current}
           />
 
           {scaleModal && (
-            <div
-              style={{
-                position: "absolute",
-                bottom: "2px",
-                right: "2px",
-                zIndex: 500,
-              }}
-            >
-              <button
-                onClick={() => {
-                  saveScale();
-                }}
-                style={{
-                  backgroundColor: "#FF00FA",
-                  color: "white",
-                  borderRadius: "5px",
-                  border: 0,
-                  outline: 0,
-                  padding: "5px 10px",
-                }}
-              >
-                Zatwiedź skalę
-              </button>
-            </div>
+            <>
+              {scalePointA && scalePointB && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "50%",
+                    left: "50%",
+                    transform: "translate(-50%, -50%)",
+                    zIndex: 500,
+                    backgroundColor: "#222",
+                    color: "white",
+                    borderRadius: "5px",
+                    border: 0,
+                    outline: 0,
+                    padding: "5px 10px",
+                  }}
+                >
+                  <h4
+                    style={{
+                      margin: "12px 0",
+                    }}
+                  >
+                    Zaznaczona odległość:
+                  </h4>
+                  <input
+                    style={{
+                      margin: "0 0 12px 0",
+                    }}
+                    type="text"
+                    onChange={(e) => {
+                      setScaleDeclareDistance(e.target.value);
+                    }}
+                  />{" "}
+                  cm <br />
+                  <button
+                    style={{
+                      padding: "5px 10px",
+                      backgroundColor: "#555",
+                      color: "white",
+                      border: 0,
+                      outline: 0,
+                      cursor: "pointer",
+                      width: "100%",
+                      borderRadius: "5px",
+                    }}
+                    onClick={() => {
+                      saveScale();
+                    }}
+                  >
+                    Zapisz
+                  </button>
+                </div>
+              )}
+            </>
           )}
 
           {showAddressModal ? (
@@ -1459,30 +1650,42 @@ const App = ({ salesman }) => {
           itemID="canvas"
           ref={canvasRef}
           // onWheel={() => wheelHandler()}
-          frameloop="demand"
+          // frameloop="demand"
         >
+          <ArrowMoveItems selected={selected} />
           <CameraController
             key={centerAtElementAddress}
             targetAddress={centerAtElementAddress}
             sceneData={sceneData}
             setSelected={setSelected}
           />
-          <SCLocations
-            scLocationsMode={scLocationsMode}
-            locations={scLocations}
-            setScLocations={setScLocations}
-            activeSCItemIndex={activeSCItemIndex}
-            setScLocationsMode={setScLocationsMode}
-          />
+          {uids === "0" ? (
+            <SCLocations
+              scLocationsMode={scLocationsMode}
+              locations={scLocations}
+              setScLocations={setScLocations}
+              activeSCItemIndex={activeSCItemIndex}
+              setScLocationsMode={setScLocationsMode}
+            />
+          ) : (
+            ""
+          )}
+
           {getLocationsMode && (
             <GetClickedCoords setPointA={setPointA} setPointB={setPointB} />
+          )}
+
+          {scaleModal && (
+            <GetClickedCoords
+              setPointA={setScalePointA}
+              setPointB={setScalePointB}
+            />
           )}
 
           <PerspectiveCamera
             ref={cameraRef}
             makeDefault
-            position={[centerMap[0], 50, centerMap[1]]}
-            rotation={[0, 0, 0]}
+            position={[centerMap[0], cameraZoom, centerMap[1]]}
           />
           <MapControls
             zoomSpeed={5}
@@ -1492,7 +1695,11 @@ const App = ({ salesman }) => {
             // enableRotate={!view2D}
             minZoom={10}
             maxPolarAngle={Math.PI / 2}
-            target={[centerMap[0], 0, centerMap[1] + 1]}
+            target={
+              cameraRotation === 0
+                ? [centerMap[0], 0, centerMap[1] + 0.01]
+                : [centerMap[0] + 0.01, 0, centerMap[1]]
+            }
           />
 
           {active && selected.length === 1 && editMode === "2" && (
@@ -1521,7 +1728,8 @@ const App = ({ salesman }) => {
             }}
           >
             {/* <Instances /> */}
-            <TexturedPlane />
+            {backgroundImage && <TexturedPlane />}
+
             {[...objectOnCanvas]}
           </Select>
           {showGrid ? (
@@ -1545,7 +1753,11 @@ const App = ({ salesman }) => {
           {/* <Stats className="own-stats" /> */}
           {salesman && mapDataLoaded ? <TravelingSalesman /> : ""}
 
-          <Floor floorDimensions={floorDimensions} centerMap={centerMap} />
+          {uids === "0" || inventoryModeQ ? (
+            <Floor floorDimensions={floorDimensions} centerMap={centerMap} />
+          ) : (
+            ""
+          )}
 
           {startStopLocation && startStopLocation.defaultStartLocation ? (
             <POK
@@ -1599,7 +1811,7 @@ const App = ({ salesman }) => {
               })
             : ""}
 
-          {sectionColors && sectionColors.length > 0
+          {sectionColors && uids === "0" && sectionColors.length > 0
             ? sectionColors.map((section, key) => {
                 return (
                   <Label
@@ -1617,7 +1829,8 @@ const App = ({ salesman }) => {
 
           {POKposition && POKposition[0] ? <POK position={POKposition} /> : ""}
 
-          {walls && walls.length > 0
+          {(walls && uids === "0" && walls.length > 0) ||
+          (walls && inventoryModeQ && walls.length > 0)
             ? walls.map((wall, key) => {
                 return (
                   <Wall
@@ -1658,7 +1871,12 @@ const App = ({ salesman }) => {
         />
       )}
 
-      {inventoryModeQ === "true" && <InventoryModal selected={selected} />}
+      {inventoryModeQ === "true" && (
+        <InventoryModal
+          selected={selected}
+          changeColorAndText={changeColorToHEX}
+        />
+      )}
       {editMode === "2" && (
         <>
           <RightMenuOpener setRightMenuOpened={setRightMenuOpened} />

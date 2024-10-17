@@ -52,6 +52,7 @@ export const Object = (props) => {
           department: props.department,
           color: props.color,
           attributes: props.attributes,
+          addressOnly: props.addressOnly,
         }}
         rotation={[0, getRotationZ(props.rotation), 0]}
         ref={objectRef}
@@ -71,7 +72,7 @@ export const Object = (props) => {
           maxWidth={allObjects[props.shape].parameters.width - 0.1}
           rotation={[-Math.PI / 2, 0, 0]}
           fontSize={fontSize}
-          color="black"
+          color={props.selected ? "white" : "black"}
         >
           {props.address}
         </Text>

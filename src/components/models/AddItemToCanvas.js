@@ -21,6 +21,8 @@ export const AddItemToCanvas = (props) => {
         sectionId={props.sectionId}
         sectionColors={props.sectionColors}
         duplicate={props.duplicate}
+        selected={props.selected}
+        addressOnly={props.addressOnly}
       />,
     ];
   });
