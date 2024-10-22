@@ -40,43 +40,54 @@ export const Object = (props) => {
     return (rotation * Math.PI) / 180;
   };
 
-  return (
-    <>
-      <mesh
-        {...props}
-        uuid={props.uniqueId}
-        userData={{
-          objectId: props.uniqueId,
-          shapeId: props.shapeId,
-          address: props.address,
-          department: props.department,
-          color: props.color,
-          attributes: props.attributes,
-          addressOnly: props.addressOnly,
-        }}
-        rotation={[0, getRotationZ(props.rotation), 0]}
-        ref={objectRef}
-        needsUpdate={true}
-      >
-        <primitive object={allObjects[props.shape]} attach={"geometry"} />
-        <meshMatcapMaterial color={color} />
-        <Text
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          position={[
-            0,
-            allObjects[props.shape].parameters.height / 2 + 0.01,
-            0,
-          ]}
-          maxWidth={allObjects[props.shape].parameters.width - 0.1}
-          rotation={[-Math.PI / 2, 0, 0]}
-          fontSize={fontSize}
-          color={props.selected ? "white" : "black"}
+  if (!allObjects[props.shape]?.parameters) {
+    console.log("No parameters for shape: ", props);
+  }
+
+  if (allObjects[props.shape]?.parameters) {
+    return (
+      <>
+        <mesh
+          {...props}
+          uuid={props.uniqueId}
+          userData={{
+            objectId: props.uniqueId,
+            shapeId: props.shapeId,
+            address: props.address,
+            department: props.department,
+            color: props.color,
+            attributes: props.attributes,
+            addressOnly: props.addressOnly,
+          }}
+          rotation={[0, getRotationZ(props.rotation), 0]}
+          ref={objectRef}
+          selected={objectRef.current}
+          needsUpdate={true}
         >
-          {props.address}
-        </Text>
-      </mesh>
-    </>
-  );
+          <primitive object={allObjects[props.shape]} attach={"geometry"} />
+          <meshMatcapMaterial color={color} />
+          <Text
+            textAlign="center"
+            anchorX="center"
+            anchorY="middle"
+            position={[
+              0,
+              allObjects[props.shape]?.parameters
+                ? allObjects[props.shape].parameters.height / 2 + 0.01
+                : 0,
+              0,
+            ]}
+            maxWidth={allObjects[props.shape].parameters.width - 0.1}
+            rotation={[-Math.PI / 2, 0, 0]}
+            fontSize={fontSize}
+            color={props.selected ? "white" : "black"}
+          >
+            {props.address}
+          </Text>
+        </mesh>
+      </>
+    );
+  } else {
+    return null;
+  }
 };

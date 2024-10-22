@@ -48,29 +48,14 @@ export function addNewElementToCanvas(
 }
 
 export function copyElementToLeft(element, props) {
-  const { shopId, setObjectOnCanvas, allObjects, zoneId } = props;
-  if (element) {
-    const body = {
-      shapeUidList: [element.uuid],
-      distance: -1 * Number(element.geometry.parameters.width) * 100,
-      direction: 3,
-    };
-    axios
-      .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
-      .then((response) => {
-        addNewElementToCanvas(
-          response.data.addedUidList,
-          shopId,
-          setObjectOnCanvas,
-          allObjects,
-          zoneId
-        );
-      });
-  }
-}
-
-export function copyElementToRight(element, props) {
-  const { shopId, setObjectOnCanvas, allObjects, zoneId } = props;
+  const {
+    shopId,
+    setObjectOnCanvas,
+    allObjects,
+    zoneId,
+    copingQueue,
+    setCopingQueue,
+  } = props;
   if (element) {
     const body = {
       shapeUidList: [element.uuid],
@@ -87,6 +72,73 @@ export function copyElementToRight(element, props) {
           allObjects,
           zoneId
         );
+
+        if (copingQueue > 1) {
+          const elementCopy = {
+            uuid: response.data.addedUidList[0],
+            geometry: {
+              parameters: {
+                width: Number(element.geometry.parameters.width),
+              },
+            },
+          };
+          copyElementToLeft(elementCopy, {
+            shopId,
+            setObjectOnCanvas,
+            allObjects,
+            zoneId,
+            copingQueue: copingQueue - 1,
+            setCopingQueue,
+          });
+        }
+      });
+  }
+}
+
+export function copyElementToRight(element, props) {
+  const {
+    shopId,
+    setObjectOnCanvas,
+    allObjects,
+    zoneId,
+    copingQueue,
+    setCopingQueue,
+  } = props;
+  if (element) {
+    const body = {
+      shapeUidList: [element.uuid],
+      distance: Number(element.geometry.parameters.width) * 100,
+      direction: 4,
+    };
+    axios
+      .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
+      .then((response) => {
+        addNewElementToCanvas(
+          response.data.addedUidList,
+          shopId,
+          setObjectOnCanvas,
+          allObjects,
+          zoneId
+        );
+
+        if (copingQueue > 1) {
+          const elementCopy = {
+            uuid: response.data.addedUidList[0],
+            geometry: {
+              parameters: {
+                width: Number(element.geometry.parameters.width),
+              },
+            },
+          };
+          copyElementToRight(elementCopy, {
+            shopId,
+            setObjectOnCanvas,
+            allObjects,
+            zoneId,
+            copingQueue: copingQueue - 1,
+            setCopingQueue,
+          });
+        }
       });
   }
 }

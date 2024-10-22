@@ -21,7 +21,9 @@ import { ChooseStepComponent } from "./ContextMenuItem/ChooseStepComponent";
 import { MoveElementsComponent } from "./ContextMenuItem/MoveElementsComponent";
 import { IoMdCut } from "react-icons/io";
 
+// Komponent ContextMenu
 export const ContextMenu = (props) => {
+  // Destrukturyzacja propsów
   const {
     style,
     selectedItems,
@@ -29,27 +31,33 @@ export const ContextMenu = (props) => {
     contextMenu,
     step,
     setStep,
+    setCopingQueue,
   } = props;
   const menuRef = useRef();
 
+  // Efekt uruchamiany po zamontowaniu komponentu
   useEffect(() => {
     const topLeft = menuRef.current.getBoundingClientRect();
     const canvasHeight = document.querySelector("canvas").height;
     const canvasWidth = document.querySelector("canvas").width;
 
+    // Sprawdza, czy menu wykracza poza dolną krawędź kanwy
     if (topLeft.y + topLeft.height > canvasHeight) {
       const menu = document.querySelector(".context-menu-container");
       menu.style.top = contextMenu.posY - topLeft.height + "px";
     }
 
+    // Sprawdza, czy menu wykracza poza prawą krawędź kanwy
     if (topLeft.x + topLeft.width > canvasWidth) {
       const menu = document.querySelector(".context-menu-container");
       menu.style.left = contextMenu.posX - topLeft.width + "px";
     }
+    //eslint-disable-next-line
   }, []);
 
   return (
     <div ref={menuRef} style={style} className="context-menu-container">
+      {/* Element menu kontekstowego do kopiowania elementu w lewo */}
       <div>
         <ContextMenuItem
           icon={<TbColumnInsertLeft />}
@@ -61,10 +69,12 @@ export const ContextMenu = (props) => {
               setStep={setStep}
               setContextMenuAction={setContextMenuAction}
               setContextMenuActionValue="copyToLeft"
+              setCopingQueue={setCopingQueue}
             />
           }
         />
       </div>
+      {/* Element menu kontekstowego do kopiowania elementu w prawo */}
       <div>
         <ContextMenuItem
           icon={<TbColumnInsertRight />}
@@ -76,10 +86,12 @@ export const ContextMenu = (props) => {
               setStep={setStep}
               setContextMenuAction={setContextMenuAction}
               setContextMenuActionValue="copyToRight"
+              setCopingQueue={setCopingQueue}
             />
           }
         />
       </div>
+      {/* Element menu kontekstowego do przesuwania elementu w lewo */}
       <div>
         <ContextMenuItem
           icon={<TbArrowLeftSquare />}
@@ -93,7 +105,7 @@ export const ContextMenu = (props) => {
           }
         />
       </div>
-
+      {/* Element menu kontekstowego do przesuwania elementu w prawo */}
       <div>
         <ContextMenuItem
           icon={<TbArrowRightSquare />}
@@ -107,7 +119,7 @@ export const ContextMenu = (props) => {
           }
         />
       </div>
-
+      {/* Element menu kontekstowego do wyrównania do środkowych krawędzi */}
       <div
         onClick={() => {
           setContextMenuAction("alignToEdges");
@@ -119,7 +131,7 @@ export const ContextMenu = (props) => {
           disabled={selectedItems === 2 ? false : true}
         />
       </div>
-
+      {/* Element menu kontekstowego do wyrównania do górnej krawędzi */}
       <div
         onClick={() => {
           setContextMenuAction("alignToTop");
@@ -131,7 +143,7 @@ export const ContextMenu = (props) => {
           disabled={selectedItems > 1 ? false : true}
         />
       </div>
-
+      {/* Element menu kontekstowego do wyrównania do dolnej krawędzi */}
       <div
         onClick={() => {
           setContextMenuAction("alignToBottom");
@@ -143,7 +155,7 @@ export const ContextMenu = (props) => {
           disabled={selectedItems > 1 ? false : true}
         />
       </div>
-
+      {/* Element menu kontekstowego do wyrównania do lewej krawędzi */}
       <div
         onClick={() => {
           setContextMenuAction("alignToLeft");
@@ -155,7 +167,7 @@ export const ContextMenu = (props) => {
           disabled={selectedItems > 1 ? false : true}
         />
       </div>
-
+      {/* Element menu kontekstowego do wyrównania do prawej krawędzi */}
       <div
         onClick={() => {
           setContextMenuAction("alignToRight");
@@ -167,6 +179,7 @@ export const ContextMenu = (props) => {
           disabled={selectedItems > 1 ? false : true}
         />
       </div>
+      {/* Element menu kontekstowego do zmiany masowej adresacji */}
       <div
         onClick={() => {
           setContextMenuAction("changeAddresses");
@@ -178,7 +191,7 @@ export const ContextMenu = (props) => {
           disabled={selectedItems > 1 ? false : true}
         />
       </div>
-
+      {/* Element menu kontekstowego do wyczyszczenia adresów */}
       <div
         onClick={() => {
           setContextMenuAction("clearAddresses");
@@ -190,7 +203,7 @@ export const ContextMenu = (props) => {
           disabled={selectedItems >= 1 ? false : true}
         />
       </div>
-
+      {/* Element menu kontekstowego do podziału elementu */}
       <div
         onClick={() => {
           setContextMenuAction("splitElements");
@@ -202,7 +215,7 @@ export const ContextMenu = (props) => {
           disabled={selectedItems > 0 ? false : true}
         />
       </div>
-
+      {/* Element menu kontekstowego do obrotu zaznaczonych elementów */}
       <div
         onClick={() => {
           setContextMenuAction("rotateElements");
@@ -214,7 +227,7 @@ export const ContextMenu = (props) => {
           disabled={selectedItems > 0 ? false : true}
         />
       </div>
-
+      {/* Element menu kontekstowego do usunięcia elementu */}
       <div
         onClick={() => {
           setContextMenuAction("deleteItem");

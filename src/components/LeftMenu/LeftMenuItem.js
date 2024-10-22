@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { useState } from "react";
 import { BsArrowDownShort, BsArrowUpShort } from "react-icons/bs";
 import "./LeftMenuItem.scss";
@@ -6,9 +6,12 @@ import axios from "axios";
 import { API_URL2 } from "../../env";
 import { useParams } from "react-router-dom";
 
+// Komponent LeftMenuItem
 export const LeftMenuItem = (props) => {
+  // Definiowanie stanu itemToogled z początkową wartością true
   const [itemToogled, setItemToogled] = useState(true);
 
+  // Destrukturyzacja propsów
   const {
     children,
     setLeftMenuOpened,
@@ -18,12 +21,16 @@ export const LeftMenuItem = (props) => {
     changeColorAndText,
     parentId,
   } = props;
+
+  // Definiowanie stanów childrenState i parentIdState
   const [childrenState, setChildrenState] = useState(children);
   const { shopId, zoneId } = useParams();
   const [parentIdState, setParentIdState] = useState(parentId);
 
+  // Tworzenie referencji do elementu
   const itemRef = useRef();
 
+  // Tworzenie tablicy dzieci
   let arrayOfChildren = [];
   if (childrenState) {
     childrenState.forEach((child, key) => {
@@ -46,6 +53,7 @@ export const LeftMenuItem = (props) => {
     });
   }
 
+  // Funkcja obsługująca kliknięcie elementu
   const clickHandle = (event) => {
     axios.get(dynamicLink).then((response) => {
       setParentIdState(props.id);
@@ -53,6 +61,7 @@ export const LeftMenuItem = (props) => {
       setItemToogled(false);
     });
     if (dynamicLink) {
+      // Jeśli dynamicLink jest zdefiniowany, wykonaj powyższe operacje
     } else {
       if (arrayOfChildren.length > 0) {
         setItemToogled(false);
@@ -74,6 +83,7 @@ export const LeftMenuItem = (props) => {
     }
   };
 
+  // Definiowanie stylu elementu
   const itemStyle = {
     marginLeft: props.level > 0 ? "1px" : "0",
     borderLeft: "5px solid " + props.color,

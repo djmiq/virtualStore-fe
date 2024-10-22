@@ -25,9 +25,9 @@ export function SaveConfigToAPI(props) {
 
           items.push({
             shapeUid: item.uniqueId,
-            x: (item.position.x * 100).toFixed(0) * -1,
-            y: (item.position.z * 100).toFixed(0),
-            z: (item.position.y * 100).toFixed(0),
+            x: Number((item.position.x * 100).toFixed(0) * -1),
+            y: Number((item.position.z * 100).toFixed(0)),
+            z: Number((item.position.y * 100).toFixed(0)),
             width: Number(item.geometry.parameters.width).toFixed(0) * 100,
             depth: Number(item.geometry.parameters.depth).toFixed(0) * 100,
             height: Number(item.geometry.parameters.height).toFixed(0) * 100,
@@ -46,7 +46,7 @@ export function SaveConfigToAPI(props) {
     .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes`, body)
     .then((response) => {
       setMapLoading(false);
-      if (response.status === 200) {
+      if (response.data.status.success) {
         toast("Zapisano pomyślnie", { type: "success" });
       } else {
         toast(response.data.status.message, { type: "error" });

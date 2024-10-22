@@ -69,6 +69,7 @@ export const InventoryModal = (props) => {
     ) {
       sendRequest();
     }
+    // eslint-disable-next-line
   }, [selectedStatus, ifPrint, ifAddToInventory, ifRemoveFromInventory]);
 
   useEffect(() => {
@@ -85,12 +86,14 @@ export const InventoryModal = (props) => {
       .post(
         "https://panelweb-dev.pl.auchan.com/mApps/CloudPickerStore_api/GetStatistics",
         {
-          inventoryId: 0,
+          inventoryId: Number(inventoryId),
+          shopId: Number(shopIdQ),
         }
       )
       .then((response) => {
         setStatictics(response.data.statistics);
       });
+    // eslint-disable-next-line
   }, []);
 
   return (

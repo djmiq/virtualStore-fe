@@ -42,6 +42,7 @@ export const AddNewItemModal = (props) => {
           depth: element.depth,
           height: element.height,
           rotation: 180,
+          shapeId: element.shapeId,
         },
       ],
     };

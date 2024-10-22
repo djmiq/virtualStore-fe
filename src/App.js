@@ -152,6 +152,7 @@ const App = ({ salesman }) => {
   const [scalePointA, setScalePointA] = useState(null); // Punkt skalowania A
   const [scalePointB, setScalePointB] = useState(null); // Punkt skalowania B
   const [scaleDeclareDistance, setScaleDeclareDistance] = useState(null); // Deklarowana odległość skalowania
+  const [copingQueue, setCopingQueue] = useState(1); // Kolejka kopiowania
 
   // Pobieranie parametrów zapytania z URL
   const query = useQuery();
@@ -201,7 +202,7 @@ const App = ({ salesman }) => {
         >
           <Plane
             args={[backgroundWidth / 50, backgroundHeight / 50]}
-            rotation={[-Math.PI / 2, 0, 0]}
+            rotation={[-Math.PI / 2, 0, Math.PI]}
             material={material}
             onClick={(event) => {
               setMapSettingPosition(planeRef.current);
@@ -213,7 +214,6 @@ const App = ({ salesman }) => {
       return null;
     }
   }
-
   // Funkcja do zmiany adresu elementu
   const changeAddressOfElement = (data) => {
     // if data is array?
@@ -567,7 +567,6 @@ const App = ({ salesman }) => {
                 }
                 // setFloorDimensions([width / 100, height / 100]);
                 // setCameraZoom(Number(width / 8).toFixed(0));
-                // console.log("zoom", Number(width / 8).toFixed(0));
                 let selected;
                 let selectedIdArray;
                 if (selectedId.includes(",")) {
@@ -760,7 +759,6 @@ const App = ({ salesman }) => {
       .get(API_URL2 + `/VirtualStore/Shop/${shopId}/image`)
       .then((response) => {
         const base64Image = response.data.image;
-        console.log(base64Image);
         const img = new Image();
         img.src = `data:image/jpeg;base64,${base64Image}`; // Lub "image/png" zależnie od formatu
 
@@ -773,8 +771,15 @@ const App = ({ salesman }) => {
           setBackgroundImage(texture);
           setTimeout(() => {
             setMapDataLoaded(true);
-          }, 1000);
+          }, 1500);
         };
+
+        // img width
+        const width = img.width;
+        const height = img.height;
+
+        setBackgroundWidth(width);
+        setBackgroundHeight(height);
         setScaleBackground(response.data.scale);
       });
   };
@@ -944,6 +949,8 @@ const App = ({ salesman }) => {
         step: step,
         allObjects: allObjects,
         zoneId: zoneId,
+        copingQueue: copingQueue,
+        setCopingQueue: setCopingQueue,
       });
       setContextMenuAction(null);
     }
@@ -957,6 +964,8 @@ const App = ({ salesman }) => {
         step: step,
         allObjects: allObjects,
         zoneId: zoneId,
+        copingQueue: copingQueue,
+        setCopingQueue: setCopingQueue,
       });
       setContextMenuAction(null);
     }
@@ -1146,6 +1155,20 @@ const App = ({ salesman }) => {
         item.material.wireframe = true;
       });
     }
+
+    if (selected && selected.length === 0 && mapDataLoaded) {
+      objectOnCanvas.forEach((item) => {
+        if (item.material) {
+          item.material.wireframe = false;
+        }
+      });
+      SaveConfigToAPI({
+        shopId: shopId,
+        sceneData: sceneData,
+        setMapLoading: setMapLoading,
+        zoneId: zoneId,
+      });
+    }
   }, [selected]);
 
   // Efekt uruchamiany po zmianie pozycji POK
@@ -1175,7 +1198,7 @@ const App = ({ salesman }) => {
           Math.pow(scalePointA.z - scalePointB.z, 2)
       );
 
-      const scale = scaleDeclareDistance / distanceAtoB / 100;
+      const scale = Number(scaleDeclareDistance) / Number(distanceAtoB) / 100;
 
       let data = new FormData();
       data.append("Scale", scale); // Dodanie skali jako wartość
@@ -1315,7 +1338,6 @@ const App = ({ salesman }) => {
         zoom = height / 85;
       }
       setCameraZoom(Number(zoom).toFixed(0));
-      console.log("zoom", Number(zoom).toFixed(0));
     }
   }, [walls]);
 
@@ -1490,6 +1512,7 @@ const App = ({ salesman }) => {
               setContextMenuAction={setContextMenuAction}
               step={step}
               setStep={setStep}
+              setCopingQueue={setCopingQueue}
             />
           ) : (
             ""

@@ -29,8 +29,6 @@ export const CenterMenuComponent = (props) => {
               setMapLoading(false);
             }, 1000);
           };
-
-          console.log("Base64 Image:", base64Image); // Zapisanie w konsoli, jeżeli potrzeba
         }
       });
   };
