@@ -59,6 +59,25 @@ export function TravelingSalesman(props) {
   const camera = useThree((state) => state.camera);
   const [pathPoints, setPathPoints] = useState([]);
   const sphereRef = useRef();
+  const { findElementByShapeUid, ocadoPickingPoints } = props;
+
+  useEffect(() => {
+    if (ocadoPickingPoints.length > 0) {
+      let pathPointsCopy = [];
+      ocadoPickingPoints.forEach((item) => {
+        const returnElement = findElementByShapeUid(item.shapeUid);
+        pathPointsCopy.push({
+          x: returnElement.props.position[0],
+          y: returnElement.props.position[2],
+          color: "red",
+          isPickupPoint: true,
+          text: item.display1,
+        });
+      });
+
+      setPathPoints(pathPointsCopy);
+    }
+  }, [ocadoPickingPoints]);
 
   useEffect(() => {
     if (sphereRef.current && pathPoints.length > 0) {
@@ -71,49 +90,58 @@ export function TravelingSalesman(props) {
           const pointB = pathPoints[index + 1];
 
           const distance = Distance(pointA, pointB);
-          const step = 1 / distance;
+          const step = 0.25 / distance;
 
           const interpolatedPoints = InterpolatedPath(pointA, pointB, step);
 
           interpolatedPoints.forEach(([x, y]) => {
-            matrix.setPosition(new THREE.Vector3(x, 0.05, y));
+            matrix.setPosition(new THREE.Vector3(x, 0.8, y));
             sphereRef.current.setMatrixAt(sphereRef.current.count, matrix);
             // Set color using hex
-            const color = new THREE.Color(0x808080); // Example hex value (gray)
+            const color = new THREE.Color(0xff0000); // Example hex value (gray)
             sphereRef.current.setColorAt(sphereRef.current.count, color);
             sphereRef.current.count++;
           });
         }
       });
 
-      sphereRef.current.instanceMatrix.needsUpdate = true;
-      sphereRef.current.instanceColor.needsUpdate = true;
+      if (
+        sphereRef.current &&
+        sphereRef.current.instanceMatrix &&
+        sphereRef.current.instanceColor
+      ) {
+        sphereRef.current.instanceMatrix.needsUpdate = true;
+        sphereRef.current.instanceColor.needsUpdate = true;
+      }
     }
   }, [pathPoints, sphereRef.current]);
 
   // Wczytywanie punktów
   useEffect(() => {
-    axios
-      .get(
-        `${API_URL2}/Salesman/get-path-for-view/${shopId}/${zoneId}/${salesmanMarketplaceId}/${salesmanPathId}`
-      )
-      .then((response) => {
-        const tempPoints = response.data.checkpoints;
-        const reversedPoints = tempPoints.map((point) => {
-          point.x = (point.x / 100) * -1;
-          point.y = point.y / 100;
-          return point;
+    if (ocadoPickingPoints && ocadoPickingPoints.length === 0) {
+      axios
+        .get(
+          `${API_URL2}/Salesman/get-path-for-view/${shopId}/${zoneId}/${salesmanMarketplaceId}/${salesmanPathId}`
+        )
+        .then((response) => {
+          const tempPoints = response.data.checkpoints;
+          const reversedPoints = tempPoints.map((point) => {
+            point.x = (point.x / 100) * -1;
+            point.y = point.y / 100;
+            return point;
+          });
+          setPathPoints(reversedPoints);
         });
-        setPathPoints(reversedPoints);
-      });
+    }
   }, [shopId, salesmanMarketplaceId, salesmanPathId]);
 
+  // Przejdź przez elementy szukając adresów
   let pointCounter = 0;
 
   return (
     <>
-      <instancedMesh ref={sphereRef} args={[null, null, 1000]}>
-        <sphereBufferGeometry args={[0.1, 16, 16]} />
+      <instancedMesh ref={sphereRef} args={[null, null, 2000]}>
+        <sphereBufferGeometry args={[0.035, 16, 16]} />
         <meshBasicMaterial />
       </instancedMesh>
       {pathPoints && pathPoints.length > 0 && (
@@ -125,9 +153,9 @@ export function TravelingSalesman(props) {
               return (
                 <StartCircle
                   key={index}
-                  position={[point.x, 0.5, point.y]}
+                  position={[point.x, 0.84, point.y]}
                   radius={0.5}
-                  text={pointCounter}
+                  text={point.text || pointCounter}
                   color={point.color}
                 />
               );

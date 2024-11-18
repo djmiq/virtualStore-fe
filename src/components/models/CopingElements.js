@@ -55,16 +55,24 @@ export function copyElementToLeft(element, props) {
     zoneId,
     copingQueue,
     setCopingQueue,
+    step,
+    setDataLoading,
   } = props;
   if (element) {
     const body = {
       shapeUidList: [element.uuid],
       distance: Number(element.geometry.parameters.width) * 100,
+      step: step,
       direction: 3,
     };
+    setDataLoading(true);
     axios
       .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
       .then((response) => {
+        if (!response.data.status.success) {
+          setDataLoading(false);
+          return;
+        }
         addNewElementToCanvas(
           response.data.addedUidList,
           shopId,
@@ -89,7 +97,11 @@ export function copyElementToLeft(element, props) {
             zoneId,
             copingQueue: copingQueue - 1,
             setCopingQueue,
+            step: step,
+            setDataLoading: setDataLoading,
           });
+        } else {
+          setDataLoading(false);
         }
       });
   }
@@ -103,16 +115,24 @@ export function copyElementToRight(element, props) {
     zoneId,
     copingQueue,
     setCopingQueue,
+    step,
+    setDataLoading,
   } = props;
   if (element) {
     const body = {
       shapeUidList: [element.uuid],
       distance: Number(element.geometry.parameters.width) * 100,
+      step: step,
       direction: 4,
     };
+    setDataLoading(true);
     axios
       .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
       .then((response) => {
+        if (!response.data.status.success) {
+          setDataLoading(false);
+          return;
+        }
         addNewElementToCanvas(
           response.data.addedUidList,
           shopId,
@@ -137,7 +157,11 @@ export function copyElementToRight(element, props) {
             zoneId,
             copingQueue: copingQueue - 1,
             setCopingQueue,
+            step: step,
+            setDataLoading: setDataLoading,
           });
+        } else {
+          setDataLoading(false);
         }
       });
   }

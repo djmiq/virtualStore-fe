@@ -27,8 +27,8 @@ export const RotateElements = (props) => {
         item.children[0].text = queue[key];
       });
       SaveConfigToAPI({ shopId: shopId, sceneData: sceneData });
-      setRotateElModal(false);
     }
+    setRotateElModal(false);
   };
 
   useEffect(() => {

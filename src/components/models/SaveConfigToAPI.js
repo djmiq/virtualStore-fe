@@ -3,7 +3,7 @@ import { API_URL2 } from "../../env";
 import { toast } from "react-toastify";
 
 export function SaveConfigToAPI(props) {
-  const { shopId, sceneData, setMapLoading, zoneId } = props;
+  const { shopId, sceneData, setMapLoading, zoneId, notification } = props;
 
   let items = [];
   const scene = sceneData;
@@ -37,19 +37,27 @@ export function SaveConfigToAPI(props) {
       });
     }
   });
-  let body = {
-    shapes: items,
-  };
 
-  setMapLoading(true);
-  axios
-    .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes`, body)
-    .then((response) => {
-      setMapLoading(false);
-      if (response.data.status.success) {
-        toast("Zapisano pomyślnie", { type: "success" });
-      } else {
-        toast(response.data.status.message, { type: "error" });
-      }
-    });
+  if (items && items.length > 0) {
+    let body = {
+      shapes: items,
+    };
+    if (notification) {
+      setMapLoading(true);
+    }
+    axios
+      .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes`, body)
+      .then((response) => {
+        if (notification) {
+          setMapLoading(false);
+          if (response?.data?.status?.success) {
+            toast("Zapisano pomyślnie", { type: "success" });
+          } else {
+            toast(response?.data?.status?.message, { type: "error" });
+          }
+        } else {
+          toast("Autozapis", { type: "success", autoClose: 500 });
+        }
+      });
+  }
 }

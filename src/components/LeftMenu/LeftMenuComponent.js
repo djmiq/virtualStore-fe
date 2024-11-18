@@ -9,6 +9,7 @@ import { useParams } from "react-router-dom";
 
 // Komponent LeftMenuComponent
 export const LeftMenuComponent = (props) => {
+  const [pickingDate, setPickingDate] = useState(null);
   // Destrukturyzacja propsów
   const {
     leftMenuOpened, // Stan otwarcia lewego menu
@@ -16,6 +17,7 @@ export const LeftMenuComponent = (props) => {
     setFilterModal, // Funkcja do ustawiania stanu modala filtra
     setDataType, // Funkcja do ustawiania typu danych
     changeColorAndText, // Funkcja do zmiany koloru i tekstu
+    setOcadoPickingPoints, // Funkcja do ustawiania punktów Ocado
   } = props;
 
   // Definiowanie stanów komponentu
@@ -27,6 +29,7 @@ export const LeftMenuComponent = (props) => {
   useEffect(() => {
     if (!getData) {
       // Pobieranie opcji menu z API
+      // /VirtualStore/get-options/381?date=2024-11-03
       axios
         .get(API_URL2 + `/VirtualStore/get-options/${shopId}`)
         .then((response) => {
@@ -36,6 +39,21 @@ export const LeftMenuComponent = (props) => {
     }
     // eslint-disable-next-line
   }, [getData]);
+
+  useEffect(() => {
+    if (pickingDate) {
+      // Pobieranie opcji menu z API
+      // /VirtualStore/get-options/381?date=2024-11-03
+      axios
+        .get(
+          API_URL2 + `/VirtualStore/get-options/${shopId}?date=${pickingDate}`
+        )
+        .then((response) => {
+          setMenuStructure(response.data); // Ustawianie struktury menu
+          // setGetData(true); // Ustawianie stanu pobierania danych na true
+        });
+    }
+  }, [pickingDate]);
 
   return (
     <div
@@ -71,6 +89,20 @@ export const LeftMenuComponent = (props) => {
                   dynamicLink={item.dynamicLink} // Dynamiczny link elementu
                   changeColorAndText={changeColorAndText} // Funkcja do zmiany koloru i tekstu
                   parentId={item.id} // Identyfikator rodzica elementu
+                  setPickingDate={setPickingDate} // Funkcja do ustawiania daty wyboru
+                  disableClicking={
+                    item.name === "Picking Ocado" &&
+                    item?.subOptions?.length === undefined
+                      ? true
+                      : false
+                  } // Wyłączenie klikania dla elementu "Picking Ocado"
+                  toogleChildren={
+                    item.name === "Picking Ocado" &&
+                    item?.subOptions?.length !== undefined
+                      ? true
+                      : false
+                  }
+                  setOcadoPickingPoints={setOcadoPickingPoints} // Funkcja do ustawiania punktów Ocado
                 />
               );
             })}

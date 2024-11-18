@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import "./RightToolbar.scss";
-import { BiMove, BiUndo, BiSave, BiSpreadsheet } from "react-icons/bi";
-import { IoMdPrint } from "react-icons/io";
+import { BiMove, BiSave, BiSpreadsheet } from "react-icons/bi";
+import { MdInput } from "react-icons/md";
 import { TbRotate, TbRotate2 } from "react-icons/tb";
 import { MdAddCircleOutline, MdZoomOutMap, MdHelp } from "react-icons/md";
 import { TbWall } from "react-icons/tb";
@@ -15,6 +15,8 @@ import { FaMapPin } from "react-icons/fa";
 import { useState } from "react";
 import { LocationPicker } from "./LocationPicker/LocationPicker";
 import { TfiExport } from "react-icons/tfi";
+import { FiBook } from "react-icons/fi";
+import { BsBorderCenter } from "react-icons/bs";
 
 export const RightToolbar = (props) => {
   const {
@@ -27,8 +29,6 @@ export const RightToolbar = (props) => {
     rotate15degMode,
     setRotate15degMode,
     setAddItemModalOpen,
-    setBackgroundImage,
-    setScaleBackground,
     scaleBackground,
     setMapDataLoaded,
     setMapLoading,
@@ -49,6 +49,10 @@ export const RightToolbar = (props) => {
     setAddingWallMode,
     setShowExportModal,
     GetBackgroundData,
+    addressingMode,
+    setAddressingMode,
+    centerMapToWalls,
+    walls,
   } = props;
 
   let { shopId, zoneId } = useParams();
@@ -70,6 +74,15 @@ export const RightToolbar = (props) => {
   return (
     <div className="top-menu-container">
       <div
+        className={`item active }`}
+        onClick={() => {
+          centerMapToWalls(walls);
+        }}
+        id="center-icon"
+      >
+        <BsBorderCenter />
+      </div>
+      <div
         className={`item  ${showGrid ? "active" : "disabled"}`}
         onClick={() => setShowGrid(!showGrid)}
         id="grid-icon"
@@ -82,6 +95,13 @@ export const RightToolbar = (props) => {
         id="map-icon"
       >
         <BiSpreadsheet />
+      </div>
+      <div
+        className={`item ${addressingMode ? "active" : "disabled"}`}
+        onClick={() => setAddressingMode((prev) => !prev)}
+        id="addressing-icon"
+      >
+        <MdInput />
       </div>
       <div
         className={`item ${settingPOK ? "active" : "disabled"}`}
@@ -153,11 +173,13 @@ export const RightToolbar = (props) => {
 
       <div
         className={`item separator ${
-          transformControlsMode === "scale" ? "active" : "disabled"
+          scaleBackground === 1 ? "active" : "disabled"
         }`}
         onClick={() => {
-          setTransformControlsMode("scale");
-          setScaleModal(true);
+          if (scaleBackground === 1) {
+            setTransformControlsMode("scale");
+            setScaleModal(true);
+          }
         }}
         id="scale-map-icon"
       >
@@ -195,12 +217,7 @@ export const RightToolbar = (props) => {
       >
         <MdAddCircleOutline />
       </div>
-      <div
-        className={`item ${props.itemEdited ? "active" : "disabled"}`}
-        id="undo-icon"
-      >
-        <BiUndo />
-      </div>
+
       <div
         className={"item disabled"}
         id="export-icon"
@@ -211,7 +228,7 @@ export const RightToolbar = (props) => {
         <TfiExport />
       </div>
       <div
-        className={`item ${props.itemEdited ? "active" : "disabled"}`}
+        className={`item ${props.itemEdited ? "active" : "disabled"} separator`}
         onClick={() => {
           SaveConfigToAPI({
             shopId: shopId,
@@ -230,7 +247,7 @@ export const RightToolbar = (props) => {
         <BiSave />
       </div>
       <div
-        className={`item ${activeItem ? "active" : "disabled"} separator`}
+        className={`item ${activeItem ? "active" : "disabled"}`}
         onMouseEnter={() => {
           setHelpModalActive(true);
         }}
@@ -240,6 +257,17 @@ export const RightToolbar = (props) => {
         id="add-icon"
       >
         <MdHelp />
+      </div>
+      <div
+        className={`item disabled`}
+        id="help-icon"
+        onClick={() => {
+          window.open(
+            "https://docs.google.com/document/d/1M2Ru32p5ddA4ygxk1-GinkyfYlSBR_xIsTRImVdQd90"
+          );
+        }}
+      >
+        <FiBook />
       </div>
       <ReactTooltip
         anchorId="grid-icon"
@@ -295,10 +323,10 @@ export const RightToolbar = (props) => {
           Mapa wyświetli się w tle.</i>"
       />
       <ReactTooltip
-        anchorId="undo-icon"
+        anchorId="help-icon"
         place="left"
-        html="<b>Cofnij zmianę</b><i> <br> Cofnij ostatnio wprowadzoną zmianę.<br>
-        Możesz użyć także skrótu <strong>CTRL + Z</strong> aby cofnąć zmianę.</i>"
+        html="<b>Dokumentacja</b><i> <br> Przejdź do poradnika i dowiedz się<br>
+        jak poprawnie korzystać z aplikacji.</i>"
       />
       <ReactTooltip
         anchorId="pok-icon"
@@ -323,6 +351,18 @@ export const RightToolbar = (props) => {
         place="left"
         html="<b>Eksportuj mapę</b><i> <br> Wybierz format (JPG/ PDF)<br>
         i pobierz plik na dysk komputera.</i>"
+      />
+      <ReactTooltip
+        anchorId="addressing-icon"
+        place="left"
+        html="<b>Tryb adresowania</b><i> <br> Włącz ten tryb aby nadać<br>
+        wybranym elementom adresy.</i>"
+      />
+      <ReactTooltip
+        anchorId="center-icon"
+        place="left"
+        html="<b>Wyśrodkuj mapę</b><i> <br> Kliknij, aby wyśrodkować<br>
+        i dopasować mapę do ekranu.</i>"
       />
     </div>
   );

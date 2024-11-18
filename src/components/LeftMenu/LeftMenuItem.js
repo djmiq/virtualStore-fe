@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { useState } from "react";
 import { BsArrowDownShort, BsArrowUpShort } from "react-icons/bs";
 import "./LeftMenuItem.scss";
@@ -8,9 +8,6 @@ import { useParams } from "react-router-dom";
 
 // Komponent LeftMenuItem
 export const LeftMenuItem = (props) => {
-  // Definiowanie stanu itemToogled z początkową wartością true
-  const [itemToogled, setItemToogled] = useState(true);
-
   // Destrukturyzacja propsów
   const {
     children,
@@ -20,12 +17,19 @@ export const LeftMenuItem = (props) => {
     dynamicLink,
     changeColorAndText,
     parentId,
+    pickingDate,
+    setPickingDate,
+    disableClicking,
+    toogleChildren,
+    setOcadoPickingPoints,
   } = props;
 
   // Definiowanie stanów childrenState i parentIdState
   const [childrenState, setChildrenState] = useState(children);
   const { shopId, zoneId } = useParams();
   const [parentIdState, setParentIdState] = useState(parentId);
+  // Definiowanie stanu itemToogled z początkową wartością true
+  const [itemToogled, setItemToogled] = useState(!toogleChildren);
 
   // Tworzenie referencji do elementu
   const itemRef = useRef();
@@ -48,6 +52,7 @@ export const LeftMenuItem = (props) => {
           setDataType={setDataType}
           changeColorAndText={changeColorAndText}
           dynamicLink={child.dynamicLink}
+          setOcadoPickingPoints={setOcadoPickingPoints}
         />
       );
     });
@@ -77,6 +82,9 @@ export const LeftMenuItem = (props) => {
           .then((response) => {
             setLeftMenuOpened(false);
             changeColorAndText(response.data);
+            if (props.parentId === "3") {
+              setOcadoPickingPoints(response.data);
+            }
           });
       }
       event.stopPropagation();
@@ -99,6 +107,14 @@ export const LeftMenuItem = (props) => {
     zIndex: props.level,
   };
 
+  useEffect(() => {
+    setChildrenState(children);
+  }, [children]);
+
+  useEffect(() => {
+    setItemToogled(!toogleChildren);
+  }, [toogleChildren]);
+
   return (
     <div
       ref={itemRef}
@@ -115,7 +131,14 @@ export const LeftMenuItem = (props) => {
         itemRef.current.style.backgroundColor = "#333333";
       }}
     >
-      <div style={itemStyle} onClick={(event) => clickHandle(event)}>
+      <div
+        style={itemStyle}
+        onClick={(event) => {
+          if (!disableClicking) {
+            clickHandle(event);
+          }
+        }}
+      >
         <div
           style={{
             display: "flex",
@@ -125,13 +148,30 @@ export const LeftMenuItem = (props) => {
         >
           <div style={{ width: "100%" }}>
             <h5>{props.name}</h5>
-            <div className={`children ${itemToogled ? "hidden" : "visible"}`}>
+            {props.name === "Picking Ocado" ? (
+              <div>
+                <input
+                  type="date"
+                  value={pickingDate}
+                  onChange={(e) => {
+                    setPickingDate(e.target.value);
+                  }}
+                />
+              </div>
+            ) : (
+              ""
+            )}
+            <div
+              className={`children ${
+                itemToogled || !toogleChildren ? "hidden" : "visible"
+              }`}
+            >
               {arrayOfChildren}
             </div>
           </div>
           <div style={{ display: "flex", marginTop: "12px" }}>
             {arrayOfChildren.length > 0 ? (
-              itemToogled ? (
+              itemToogled || !toogleChildren ? (
                 <BsArrowDownShort />
               ) : (
                 <BsArrowUpShort />

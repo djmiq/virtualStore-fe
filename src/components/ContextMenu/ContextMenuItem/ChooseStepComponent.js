@@ -9,12 +9,12 @@ export const ChooseStepComponent = (props) => {
     setStep,
     setContextMenuAction,
     setContextMenuActionValue,
+    copingQueue,
     setCopingQueue,
   } = props;
 
   // Funkcja obsługująca kliknięcie przycisku
-  const copyHandler = (step) => {
-    setStep(step); // Ustawia krok
+  const startCopy = () => {
     setContextMenuAction(setContextMenuActionValue); // Ustawia akcję menu kontekstowego
   };
 
@@ -25,7 +25,7 @@ export const ChooseStepComponent = (props) => {
       <input
         className="quantity"
         type="number"
-        defaultValue={1}
+        value={copingQueue}
         onChange={(e) => {
           setCopingQueue(e.target.value);
         }}
@@ -33,30 +33,37 @@ export const ChooseStepComponent = (props) => {
       {/* Przycisk ustawiający krok na -2 */}
       <button
         className={`${step === -2 ? "enable-style" : "button-style"}`}
-        onClick={() => copyHandler(-2)}
+        onClick={() => setStep(-2)}
       >
         -2
       </button>
       {/* Przycisk ustawiający krok na -1 */}
       <button
         className={`${step === -1 ? "enable-style" : "button-style"}`}
-        onClick={() => copyHandler(-1)}
+        onClick={() => setStep(-1)}
       >
         -1
       </button>
       {/* Przycisk ustawiający krok na 1 */}
       <button
         className={`${step === 1 ? "enable-style" : "button-style"}`}
-        onClick={() => copyHandler(1)}
+        onClick={() => setStep(1)}
       >
         +1
       </button>
       {/* Przycisk ustawiający krok na 2 */}
       <button
         className={`${step === 2 ? "enable-style" : "button-style"}`}
-        onClick={() => copyHandler(2)}
+        onClick={() => setStep(2)}
       >
         +2
+      </button>
+      <button
+        className="enable-style"
+        onClick={startCopy}
+        style={{ backgroundColor: "green", color: "white", fontWeight: "bold" }}
+      >
+        KOPIUJ
       </button>
     </div>
   );

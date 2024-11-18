@@ -49,7 +49,8 @@ export function addNewElementToCanvas(
 
 export function CopingGroupElements(elements, props) {
   if (elements && elements.length > 0) {
-    const { shopId, setObjectOnCanvas, allObjects, zoneId } = props;
+    const { shopId, setObjectOnCanvas, allObjects, zoneId, setDataLoading } =
+      props;
     /*
     Directions Copying:
     Top = 1,
@@ -59,20 +60,22 @@ export function CopingGroupElements(elements, props) {
     */
     const body = {
       shapeUidList: [],
-      distance: 200,
+      distance: 400,
       direction: 2,
     };
+    setDataLoading(true);
 
     elements.forEach((element) => {
-      console.log(element);
       body.shapeUidList.push(element.uuid);
     });
 
     axios
       .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
       .then((response) => {
-        const data = response.data;
-
+        if (!response.data.status.success) {
+          setDataLoading(false);
+          return;
+        }
         if (response.status === 200) {
           addNewElementToCanvas(
             response.data.addedUidList,
@@ -81,6 +84,7 @@ export function CopingGroupElements(elements, props) {
             allObjects,
             zoneId
           );
+          setDataLoading(false);
         }
       });
   }

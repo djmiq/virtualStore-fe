@@ -1,55 +1,58 @@
+import axios from "axios";
 import "./ChangeAddressModal.scss";
+import { API_URL2 } from "../../../env";
+import { useParams } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
 
 export const ChangeAddressModal = (props) => {
-  const { setChangeAddressModal, selected } = props;
+  const {
+    setChangeAddressModal,
+    selected,
+    addressModalMode,
+    changeAddressOfElement,
+  } = props;
+  // Pobieranie parametrów z URL
+  const { shopId, zoneId } = useParams();
+  const [value, setValue] = useState(0);
+  const inputRef = useRef(null);
 
-  const sendUpdateToAPI = (items) => {};
-
-  const saveValue = () => {
-    const inputZ = document.querySelector("#input-z");
-    const inputNa = document.querySelector("#input-na");
-    if (selected.length > 0) {
-      let items = [];
-      selected.forEach((item) => {
-        items.push({
-          uniqueId: item.uuid,
-          address: item.address.replace(inputZ.value, inputNa.value),
-          shapeId: item.shapeId,
-          objectName: item.shape,
-          color: item.color,
-          x: Math.round(Number(item.position.x * 100)),
-          y: Math.round(Number(item.position.z * 100)),
-          w: item.geometry.parameters.width * 100,
-          h: item.geometry.parameters.height * 100,
-          rX: item.rotation.x,
-          rY: item.rotation.y,
-          rZ: item.rotation.z,
-        });
+  const sendUpdateToAPI = (items) => {
+    const itemsArray = items.map((item) => {
+      return { shapeId: item.uuid };
+    });
+    const body = {
+      shapes: itemsArray,
+      NewAlley: addressModalMode === "alley" ? Number(value) : null,
+      NewSide: addressModalMode === "side" ? Number(value) : null,
+    };
+    axios
+      .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes`, body)
+      .then((res) => {
+        changeAddressOfElement(res.data);
       });
-      sendUpdateToAPI(items);
-    }
+    setChangeAddressModal(false);
   };
+
+  useEffect(() => {
+    inputRef.current.focus();
+  }, []);
+
   return (
     <div className="change-address-modal-container">
-      <label>Zamień frazę</label>
+      <div style={{ display: "flex" }}></div>
+      <label>
+        Podaj numer {addressModalMode === "alley" ? "Alejki" : "Strony"}
+      </label>
       <input
-        type="text"
-        id="input-z"
-        onKeyUp={(e) => {
-          if (e.keyCode === 13) {
-            saveValue();
-          } else if (e.keyCode === 27) {
-            setChangeAddressModal(false);
-          }
-        }}
-      />{" "}
-      na{" "}
-      <input
+        ref={inputRef}
         type="text"
         id="input-na"
+        onChange={(e) => {
+          setValue(e.target.value);
+        }}
         onKeyUp={(e) => {
           if (e.keyCode === 13) {
-            saveValue();
+            sendUpdateToAPI(selected);
           } else if (e.keyCode === 27) {
             setChangeAddressModal(false);
           }

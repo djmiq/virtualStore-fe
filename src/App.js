@@ -9,7 +9,6 @@ import {
   TransformControls,
   MapControls,
   Grid,
-  useTexture,
   PerspectiveCamera,
 } from "@react-three/drei";
 import { useEffect, useRef, useState, Suspense, useMemo } from "react";
@@ -61,7 +60,6 @@ import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSales
 import { SCLocations } from "./components/Objects/SCLocations";
 import { AddWallComponent } from "./components/AddWallComponent";
 import { PrinterButton } from "./components/PrinterButton";
-import { GizmoViewport } from "@react-three/drei";
 import CameraController from "./components/Camera/CameraController";
 import { InventoryModal } from "./components/Modal/InventoryModal/InventoryModal";
 import { ExportModal } from "./components/Modal/ExportModal/ExportModal";
@@ -153,6 +151,10 @@ const App = ({ salesman }) => {
   const [scalePointB, setScalePointB] = useState(null); // Punkt skalowania B
   const [scaleDeclareDistance, setScaleDeclareDistance] = useState(null); // Deklarowana odległość skalowania
   const [copingQueue, setCopingQueue] = useState(1); // Kolejka kopiowania
+  const [addressingMode, setAddressingMode] = useState(false); // Tryb adresowania
+  const [addressModalMode, setAddressModalMode] = useState(""); //  setAddressModalMode
+  const [history, setHistory] = useState([]); // Dodanie stanu do przechowywania historii zmian
+  const [ocadoPickingPoints, setOcadoPickingPoints] = useState([]); // Pobieranie punktów pobierania Ocado
 
   // Pobieranie parametrów zapytania z URL
   const query = useQuery();
@@ -177,6 +179,20 @@ const App = ({ salesman }) => {
     reportId !== "0" ? reportId : dataType,
     sceneData
   );
+
+  // Funkcja do zapisywania stanu do historii
+  const saveStateToHistory = () => {
+    setHistory([...history, sceneData]);
+  };
+
+  // Funkcja do obsługi cofania zmian
+  const handleUndo = () => {
+    if (history.length > 0) {
+      const lastState = history[history.length - 1];
+      setSceneData(lastState);
+      setHistory(history.slice(0, -1));
+    }
+  };
 
   // Funkcja do renderowania teksturowanej płaszczyzny (mapy z pdf na podłodze)
   function TexturedPlane() {
@@ -349,7 +365,6 @@ const App = ({ salesman }) => {
         });
         setObjectOnCanvas(copyArray);
         setSelected([]);
-        toast("OK", { type: "success" });
 
         // Add Elements from array:
         reversedData.forEach((el) => {
@@ -760,27 +775,28 @@ const App = ({ salesman }) => {
       .then((response) => {
         const base64Image = response.data.image;
         const img = new Image();
-        img.src = `data:image/jpeg;base64,${base64Image}`; // Lub "image/png" zależnie od formatu
+        img.src = `data:image/jpeg;base64,${base64Image}`;
 
         img.onload = () => {
           // Po załadowaniu obrazka, tworzymy teksturę
           const texture = new THREE.Texture(img);
           texture.needsUpdate = true;
 
-          // Ustawiamy teksturę w state
+          // Ustawiamy szerokość i wysokość obrazu dopiero po jego załadowaniu
+          const width = img.width;
+          const height = img.height;
+
+          setBackgroundWidth(width);
+          setBackgroundHeight(height);
+
+          // Ustawiamy teksturę w state i skalę tła
           setBackgroundImage(texture);
+          setScaleBackground(response.data.scale);
+
           setTimeout(() => {
             setMapDataLoaded(true);
           }, 1500);
         };
-
-        // img width
-        const width = img.width;
-        const height = img.height;
-
-        setBackgroundWidth(width);
-        setBackgroundHeight(height);
-        setScaleBackground(response.data.scale);
       });
   };
 
@@ -894,6 +910,7 @@ const App = ({ salesman }) => {
       )
       .then((response) => {
         setWalls(response.data);
+        centerMapToWalls(response.data);
       });
 
     // Pobierz kolory sekcji
@@ -951,6 +968,7 @@ const App = ({ salesman }) => {
         zoneId: zoneId,
         copingQueue: copingQueue,
         setCopingQueue: setCopingQueue,
+        setDataLoading: setDataLoading,
       });
       setContextMenuAction(null);
     }
@@ -966,6 +984,7 @@ const App = ({ salesman }) => {
         zoneId: zoneId,
         copingQueue: copingQueue,
         setCopingQueue: setCopingQueue,
+        setDataLoading: setDataLoading,
       });
       setContextMenuAction(null);
     }
@@ -1016,8 +1035,16 @@ const App = ({ salesman }) => {
       setContextMenuAction(null);
     }
 
-    if (contextMenuAction === "changeAddresses") {
+    if (contextMenuAction === "changeAlley") {
       setChangeAddressModal(true);
+      setAddressModalMode("alley");
+      setContextMenuAction(null);
+      setContextMenu({ show: false });
+    }
+
+    if (contextMenuAction === "changeSide") {
+      setChangeAddressModal(true);
+      setAddressModalMode("side");
       setContextMenuAction(null);
       setContextMenu({ show: false });
     }
@@ -1059,20 +1086,21 @@ const App = ({ salesman }) => {
   document.onkeydown = checkKey;
   function checkKey(e) {
     // COPY ELEMENTS:
-    if (e.keyCode === 67 && !advancedMenuActive) {
+    if (e.keyCode === 67) {
       if (e.ctrlKey) {
         setCopyElements(selected);
       }
     }
 
     // PASTE ELEMENTS:
-    if (e.keyCode === 86 && !advancedMenuActive) {
+    if (e.keyCode === 86) {
       if (e.ctrlKey) {
         CopingGroupElements(copyElements, {
           shopId: shopId,
           setObjectOnCanvas: setObjectOnCanvas,
           allObjects: allObjects,
           zoneId: zoneId,
+          setDataLoading: setDataLoading,
         });
       }
     }
@@ -1098,26 +1126,13 @@ const App = ({ salesman }) => {
     // BACK ELEMENTS ON CTRL + Z:
     if (e.keyCode === 90) {
       if (e.ctrlKey) {
-        setStepToBack(stepToBack + 1);
-
-        const body = {
-          shopId: shopId,
-          dateTime: new Date(moment().subtract(1, "minutes")).toISOString(),
-        };
-
-        // axios
-        //   .post(API_URL + "/VirtualStore/postHistoryBack", body)
-        //   .then((response) => {
-        //     if (response.data.success) {
-        //       // reload app
-        //       window.location.reload();
-        //     }
-        //   });
+        handleUndo();
       }
     }
 
     // DELETE OBJECTS
     if (e.keyCode === 46) {
+      saveStateToHistory();
       deleteObject(selected, {
         shopId: shopId,
         objectOnCanvas: objectOnCanvas,
@@ -1145,9 +1160,9 @@ const App = ({ salesman }) => {
   // Efekt uruchamiany po zmianie wybranych elementów
   useEffect(() => {
     if (selected.length > 0 && editMode !== "0") {
-      // setAdvancedMenuActive(true);
+      setAdvancedMenuActive(true);
     } else {
-      // setAdvancedMenuActive(false);
+      setAdvancedMenuActive(false);
     }
 
     if (selected && selected.length > 0) {
@@ -1156,19 +1171,19 @@ const App = ({ salesman }) => {
       });
     }
 
-    if (selected && selected.length === 0 && mapDataLoaded) {
-      objectOnCanvas.forEach((item) => {
-        if (item.material) {
-          item.material.wireframe = false;
-        }
-      });
-      SaveConfigToAPI({
-        shopId: shopId,
-        sceneData: sceneData,
-        setMapLoading: setMapLoading,
-        zoneId: zoneId,
-      });
-    }
+    // if (selected && selected.length === 0 && mapDataLoaded) {
+    //   objectOnCanvas.forEach((item) => {
+    //     if (item.material) {
+    //       item.material.wireframe = false;
+    //     }
+    //   });
+    //   SaveConfigToAPI({
+    //     shopId: shopId,
+    //     sceneData: sceneData,
+    //     setMapLoading: setMapLoading,
+    //     zoneId: zoneId,
+    //   });
+    // }
   }, [selected]);
 
   // Efekt uruchamiany po zmianie pozycji POK
@@ -1189,6 +1204,27 @@ const App = ({ salesman }) => {
       // });
     }
   }, [POKposition]);
+
+  // AutoSave co 30 sekund:
+  useEffect(() => {
+    console.log(sceneData);
+
+    const interval = setInterval(() => {
+      console.log("------------ AUTOSAVE -------------");
+      if (sceneData) {
+        SaveConfigToAPI({
+          shopId: shopId,
+          sceneData: sceneData,
+          setItemEdited: setItemEdited,
+          setMapDataLoaded: setMapDataLoaded,
+          zoneId: zoneId,
+          notification: false,
+        });
+      }
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [sceneData]);
 
   // Funkcja do zapisywania skali
   const saveScale = () => {
@@ -1230,6 +1266,86 @@ const App = ({ salesman }) => {
         });
     }
   };
+
+  // Funkcja do centrowania mapy
+  const centerMapToWalls = (walls) => {
+    // get minx and maxx form walls
+    let minX;
+    let maxX;
+    let minY;
+    let maxY;
+
+    if (walls && walls.length > 0) {
+      walls.forEach((item) => {
+        if (minX) {
+          minX = Math.min(Number(minX), Number(item.x));
+        } else {
+          minX = item.x;
+        }
+
+        if (maxX) {
+          maxX = Math.max(Number(maxX), Number(item.x));
+        } else {
+          maxX = item.x;
+        }
+
+        if (minY) {
+          minY = Math.min(Number(minY), Number(item.y));
+        } else {
+          minY = item.y;
+        }
+
+        if (maxY) {
+          maxY = Math.max(Number(maxY), Number(item.y));
+        } else {
+          maxY = item.y;
+        }
+      });
+
+      let pointX = (minX + maxX) / 2 / 100;
+      let pointY = (minY + maxY) / 2 / 100;
+      setCenterMap([pointX * -1, pointY]);
+      const width = maxX - minX + 100;
+      const height = maxY - minY + 100;
+      setFloorDimensions([width / 100, height / 100]);
+
+      // Calculate zoom to window width and move camera to cameraZoom
+      const windowWidth = window.innerWidth;
+      const windowHeight = window.innerHeight;
+      const aspect = windowWidth / windowHeight;
+      const widthAspect = width / height;
+      let zoom = 0;
+      if (widthAspect > aspect) {
+        zoom = width / 75;
+      } else {
+        zoom = height / 75;
+      }
+      setCameraZoom(Number(Number(zoom).toFixed(0)));
+    } else {
+      setCenterMap([0, 0]);
+      setFloorDimensions([1000, 1000]);
+      setCameraZoom(Number(50));
+    }
+  };
+
+  // Aktualizowanie pozycji kamery i kontrolera, gdy zmienia się `centerMap` lub `cameraZoom`
+  useEffect(() => {
+    if (cameraRef.current && controlsRef.current) {
+      // Ustawienie pozycji kamery
+      cameraRef.current.position.set(centerMap[0], cameraZoom, centerMap[1]);
+      cameraRef.current.updateProjectionMatrix();
+
+      // Ustawienie targetu kontrolera
+      const target =
+        cameraRotation === 0
+          ? [centerMap[0], 0, centerMap[1] + 0.01]
+          : [centerMap[0] + 0.01, 0, centerMap[1]];
+      controlsRef.current.target.set(...target);
+
+      // Wymuszenie aktualizacji kontrolera
+      controlsRef.current.update();
+    }
+  }, [centerMap, cameraZoom, cameraRotation]);
 
   // Efekt uruchamiany po zmianie elementów do usunięcia
   useEffect(() => {
@@ -1283,63 +1399,6 @@ const App = ({ salesman }) => {
       setArrayItemsToAdd([]);
     }
   }, [arrayItemsToAdd]);
-
-  // Efekt uruchamiany po zmianie ścian
-  useEffect(() => {
-    // get minx and maxx form walls
-    let minX;
-    let maxX;
-    let minY;
-    let maxY;
-
-    if (walls && walls.length > 0) {
-      walls.forEach((item) => {
-        if (minX) {
-          minX = Math.min(Number(minX), Number(item.x));
-        } else {
-          minX = item.x;
-        }
-
-        if (maxX) {
-          maxX = Math.max(Number(maxX), Number(item.x));
-        } else {
-          maxX = item.x;
-        }
-
-        if (minY) {
-          minY = Math.min(Number(minY), Number(item.y));
-        } else {
-          minY = item.y;
-        }
-
-        if (maxY) {
-          maxY = Math.max(Number(maxY), Number(item.y));
-        } else {
-          maxY = item.y;
-        }
-      });
-
-      let pointX = (minX + maxX) / 2 / 100;
-      let pointY = (minY + maxY) / 2 / 100;
-      setCenterMap([pointX * -1, pointY]);
-      const width = maxX - minX + 100;
-      const height = maxY - minY + 100;
-      setFloorDimensions([width / 100, height / 100]);
-
-      // Calculate zoom to window width and move camera to cameraZoom
-      const windowWidth = window.innerWidth;
-      const windowHeight = window.innerHeight;
-      const aspect = windowWidth / windowHeight;
-      const widthAspect = width / height;
-      let zoom = 0;
-      if (widthAspect > aspect) {
-        zoom = width / 85;
-      } else {
-        zoom = height / 85;
-      }
-      setCameraZoom(Number(zoom).toFixed(0));
-    }
-  }, [walls]);
 
   // Efekt uruchamiany po zmianie punktów A i B oraz aktywnego elementu lokalizacji
   useEffect(() => {
@@ -1442,6 +1501,14 @@ const App = ({ salesman }) => {
     setSelected([]);
   };
 
+  // Funkcja do wyszukiwania x,y według shapeUid
+  const findElementByShapeUid = (shapeUid) => {
+    const item = objectOnCanvas.find((el) => {
+      return el.props.uniqueId === shapeUid;
+    });
+    return item;
+  };
+
   return (
     <div
       className="App"
@@ -1455,20 +1522,6 @@ const App = ({ salesman }) => {
       {!mapDataLoaded && <LoaderComponent />}
       {mapLoading ? <LoaderComponent /> : ""}
       {dataLoading ? <LoaderComponent /> : ""}
-
-      {editMode === "1" && (
-        <>
-          <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
-          <LeftMenuComponent
-            leftMenuOpened={leftMenuOpened}
-            setLeftMenuOpened={setLeftMenuOpened}
-            setFilterModal={setFilterModal}
-            setDataType={setDataType}
-            changeColorAndText={changeColorAndText}
-          />
-          <EditButton />
-        </>
-      )}
 
       {editMode !== "0" && (
         <>
@@ -1487,7 +1540,7 @@ const App = ({ salesman }) => {
       )}
       {inventoryModeQ !== "true" && uids === "0" && <PrinterButton />}
 
-      {editMode === "3" || editMode === "2" ? (
+      {editMode === "3" || editMode === "2" || editMode === "1" ? (
         <>
           <LeftMenuOpener setLeftMenuOpened={setLeftMenuOpened} />
           <LeftMenuComponent
@@ -1496,6 +1549,7 @@ const App = ({ salesman }) => {
             setFilterModal={setFilterModal}
             setDataType={setDataType}
             changeColorAndText={changeColorAndText}
+            setOcadoPickingPoints={setOcadoPickingPoints}
           />
         </>
       ) : (
@@ -1512,6 +1566,7 @@ const App = ({ salesman }) => {
               setContextMenuAction={setContextMenuAction}
               step={step}
               setStep={setStep}
+              copingQueue={copingQueue}
               setCopingQueue={setCopingQueue}
             />
           ) : (
@@ -1529,8 +1584,6 @@ const App = ({ salesman }) => {
             setAddItemModalOpen={setAddItemModalOpen}
             setShowGrid={setShowGrid}
             showGrid={showGrid}
-            setBackgroundImage={setBackgroundImage}
-            setScaleBackground={setScaleBackground}
             scaleBackground={scaleBackground}
             setMapDataLoaded={setMapDataLoaded}
             setMapLoading={setMapLoading}
@@ -1551,6 +1604,10 @@ const App = ({ salesman }) => {
             setAddingWallMode={setAddingWallMode}
             setShowExportModal={setShowExportModal}
             GetBackgroundData={GetBackgroundData}
+            addressingMode={addressingMode}
+            setAddressingMode={setAddressingMode}
+            centerMapToWalls={centerMapToWalls}
+            walls={walls}
           />
 
           <ExportModal
@@ -1660,6 +1717,8 @@ const App = ({ salesman }) => {
             <ChangeAddressModal
               setChangeAddressModal={setChangeAddressModal}
               selected={selected}
+              addressModalMode={addressModalMode}
+              changeAddressOfElement={changeAddressOfElement}
             />
           ) : (
             ""
@@ -1774,7 +1833,17 @@ const App = ({ salesman }) => {
           <Test />
           {/* <GizmoViewport position={[0, 0, 0]} /> */}
           {/* <Stats className="own-stats" /> */}
-          {salesman && mapDataLoaded ? <TravelingSalesman /> : ""}
+          {(salesman && mapDataLoaded) ||
+          (ocadoPickingPoints &&
+            ocadoPickingPoints.length > 0 &&
+            mapDataLoaded) ? (
+            <TravelingSalesman
+              ocadoPickingPoints={ocadoPickingPoints}
+              findElementByShapeUid={findElementByShapeUid}
+            />
+          ) : (
+            ""
+          )}
 
           {uids === "0" || inventoryModeQ ? (
             <Floor floorDimensions={floorDimensions} centerMap={centerMap} />
@@ -1879,7 +1948,7 @@ const App = ({ salesman }) => {
           ) : null}
         </Canvas>
       </Suspense>
-      {editMode !== "0" && inventoryModeQ !== "true" && (
+      {editMode !== "0" && inventoryModeQ !== "true" && addressingMode && (
         <RightAdvancedMenu
           advancedMenuActive={advancedMenuActive}
           selected={selected}
@@ -1910,6 +1979,7 @@ const App = ({ salesman }) => {
             setBackgroundImage={setBackgroundImage}
             shopId={shopId}
             scaleBackground={scaleBackground}
+            setScaleBackground={setScaleBackground}
             setMapLoading={setMapLoading}
           />
           {addItemModalOpen && (

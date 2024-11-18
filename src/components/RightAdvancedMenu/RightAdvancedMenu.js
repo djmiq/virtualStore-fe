@@ -8,8 +8,6 @@ import "react-tooltip/dist/react-tooltip.css";
 import { RightAdvancedMenuSection } from "./RightAdvancedMenuSection";
 import { SetElementAddress } from "./SetElementAddress";
 import { useParams } from "react-router-dom";
-import { API_URL2 } from "../../env";
-import axios from "axios";
 
 export const RightAdvancedMenu = (props) => {
   const {
@@ -34,17 +32,15 @@ export const RightAdvancedMenu = (props) => {
       shopId: shopId,
       dateTime: resetModeValue,
     };
-
-    // axios.post(API_URL2 + "/VirtualStore/postHistoryBack", body).then((res) => {
-    //   if (res.data.status === "OK") {
-    //     window.location.reload();
-    //   }
-    // });
   };
 
   useEffect(() => {
     setActiveItem(0);
   }, [advancedMenuActive]);
+
+  if (advancedMenuActive === false) {
+    return null;
+  }
 
   return (
     <div

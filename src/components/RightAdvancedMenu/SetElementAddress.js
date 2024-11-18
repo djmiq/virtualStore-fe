@@ -4,12 +4,13 @@ import { useParams } from "react-router-dom";
 import { API_URL2 } from "../../env";
 import { DeleteObject } from "../Objects/DeleteObjects";
 import { set, uniqueId } from "lodash";
+import { toast } from "react-toastify";
 
 export const SetElementAddress = (props) => {
   const { shopId, zoneId } = useParams();
   const [arrayOfElements, setArrayOfElements] = useState([]);
   const [copyArrayOfElements, setCopyArrayOfElements] = useState([]);
-  const [checkboxSelected, setCheckboxSelected] = useState(true);
+  const [checkboxSelected, setCheckboxSelected] = useState(false);
   const [reverse, setReverse] = useState(false);
   const { setArrayItemsToRemove, changeAddressOfElement } = props;
   const [notValidAddress, setNotValidAddress] = useState(false);
@@ -35,7 +36,6 @@ export const SetElementAddress = (props) => {
         )
         .then((response) => {
           const data = response.data;
-
           changeAddressOfElement(data);
         });
     } else {
@@ -56,7 +56,6 @@ export const SetElementAddress = (props) => {
         )
         .then((response) => {
           const data = response.data;
-
           changeAddressOfElement([data]);
         });
     }
@@ -143,7 +142,7 @@ export const SetElementAddress = (props) => {
         Ustaw adres elementu
       </h5>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <label htmlFor="set-element-address">
+        {/* <label htmlFor="set-element-address">
           <input
             type="checkbox"
             id="set-element-address"
@@ -153,8 +152,8 @@ export const SetElementAddress = (props) => {
             checked={checkboxSelected}
           />
           <span>Autouzupełnienie alejki</span>
-        </label>
-        <div>
+        </label> */}
+        {/* <div>
           <label htmlFor="reverse-address">
             <input
               type="checkbox"
@@ -166,7 +165,7 @@ export const SetElementAddress = (props) => {
             />
             <span>Odwróć kolejność</span>
           </label>
-        </div>
+        </div> */}
       </div>
 
       <div
