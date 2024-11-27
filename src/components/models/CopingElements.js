@@ -1,6 +1,7 @@
 import axios from "axios";
 import { API_URL2 } from "../../env";
 import { AddItemToCanvas } from "./AddItemToCanvas";
+import { set } from "lodash";
 
 export function addNewElementToCanvas(
   arrayElement,
@@ -69,10 +70,6 @@ export function copyElementToLeft(element, props) {
     axios
       .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
       .then((response) => {
-        if (!response.data.status.success) {
-          setDataLoading(false);
-          return;
-        }
         addNewElementToCanvas(
           response.data.addedUidList,
           shopId,
@@ -104,6 +101,7 @@ export function copyElementToLeft(element, props) {
           setDataLoading(false);
         }
       });
+    setDataLoading(false);
   }
 }
 
@@ -129,10 +127,6 @@ export function copyElementToRight(element, props) {
     axios
       .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
       .then((response) => {
-        if (!response.data.status.success) {
-          setDataLoading(false);
-          return;
-        }
         addNewElementToCanvas(
           response.data.addedUidList,
           shopId,
@@ -160,9 +154,8 @@ export function copyElementToRight(element, props) {
             step: step,
             setDataLoading: setDataLoading,
           });
-        } else {
-          setDataLoading(false);
         }
       });
+    setDataLoading(false);
   }
 }

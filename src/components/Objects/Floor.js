@@ -12,6 +12,7 @@ export default function Floor(props) {
     );
     texture.needsUpdate = true;
   }, [texture]);
+
   return (
     <mesh
       receiveShadow
@@ -28,7 +29,8 @@ export default function Floor(props) {
         ]}
       />
 
-      <meshStandardMaterial attach="material" color="#ccc" map={texture} />
+      {/* <meshStandardMaterial attach="material" color="#ccc" map={texture} /> */}
+      <meshStandardMaterial attach="material" color="#ccc" />
     </mesh>
   );
 }

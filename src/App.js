@@ -54,7 +54,6 @@ import GetClickedCoords from "./components/Camera/GetClickedCoords";
 import Floor from "./components/Objects/Floor";
 import POK from "./components/Objects/POK";
 import { Label } from "./components/Objects/Label";
-import moment from "moment";
 import { Wall } from "./components/Objects/Wall";
 import { TravelingSalesman } from "./components/TravelingSalesman/TravelingSalesman";
 import { SCLocations } from "./components/Objects/SCLocations";
@@ -155,6 +154,9 @@ const App = ({ salesman }) => {
   const [addressModalMode, setAddressModalMode] = useState(""); //  setAddressModalMode
   const [history, setHistory] = useState([]); // Dodanie stanu do przechowywania historii zmian
   const [ocadoPickingPoints, setOcadoPickingPoints] = useState([]); // Pobieranie punktów pobierania Ocado
+  // Dodanie stanu do przechowywania pozycji myszy
+  const mousePosition = useRef({ x: 0, y: 0 });
+  const prevShopId = useRef(null);
 
   // Pobieranie parametrów zapytania z URL
   const query = useQuery();
@@ -191,6 +193,39 @@ const App = ({ salesman }) => {
       const lastState = history[history.length - 1];
       setSceneData(lastState);
       setHistory(history.slice(0, -1));
+    }
+  };
+
+  // Funkcja do wklejania czerwonej kulki
+  const handlePaste = (event) => {
+    if (event.ctrlKey && event.key === "v") {
+      const mouse = new THREE.Vector2();
+      const raycaster = new THREE.Raycaster();
+
+      // Przelicz współrzędne myszy na zakres od -1 do 1
+      mouse.x = (mousePosition.current.x / window.innerWidth) * 2 - 1;
+      mouse.y = -(mousePosition.current.y / window.innerHeight) * 2 + 1;
+
+      // Ustaw raycaster
+      raycaster.setFromCamera(mouse, cameraRef.current);
+
+      // Sprawdź, czy promień przecina się z obiektami w scenie
+      const intersects = raycaster.intersectObjects(sceneData.children, true);
+
+      if (intersects.length > 0) {
+        // Ustaw współrzędne przecięcia jako współrzędne kliknięcia w świecie
+        const { point } = intersects[0];
+
+        // Tworzenie czerwonej kulki
+        const sphereGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+        const sphereMaterial = new THREE.MeshBasicMaterial({ color: 0xffc0cb });
+        const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+        sphere.position.copy(point);
+
+        // Dodanie kulki do sceny
+        sceneData.add(sphere);
+        setSceneData({ ...sceneData });
+      }
     }
   };
 
@@ -678,6 +713,15 @@ const App = ({ salesman }) => {
   // Efekt uruchamiany po zamontowaniu komponentu
   useEffect(() => {
     getCatalogueRows();
+
+    const handleMouseMove = (event) => {
+      mousePosition.current = { x: event.clientX, y: event.clientY };
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+    };
   }, []);
 
   // Efekt uruchamiany po zmianie wierszy katalogu lub kolorów sekcji
@@ -696,7 +740,7 @@ const App = ({ salesman }) => {
   useEffect(() => {
     if (transformControlsMode === "translate") {
       setShowX(true);
-      setShowY(true);
+      setShowY(false);
       setShowZ(true);
     }
     if (transformControlsMode === "rotate") {
@@ -825,8 +869,15 @@ const App = ({ salesman }) => {
             uuidSelected.push(item.uniqueId);
           }
         });
-      } else if (event.length === 0) {
+      } else if (event.length === 0 && mapDataLoaded) {
         copySelected = [];
+        SaveConfigToAPI({
+          shopId: shopId,
+          sceneData: sceneData,
+          setMapLoading: setMapLoading,
+          zoneId: zoneId,
+          notification: false,
+        });
       }
 
       if (event.length === 1 && selected.length === 0) {
@@ -1157,6 +1208,23 @@ const App = ({ salesman }) => {
     }
   }
 
+  // Obsługa zdarzeń klawiatury
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.ctrlKey && event.key === "z") {
+        handleUndo();
+      }
+      if (event.ctrlKey && event.key === "v") {
+        // handlePaste(event);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [history, sceneData]);
+
   // Efekt uruchamiany po zmianie wybranych elementów
   useEffect(() => {
     if (selected.length > 0 && editMode !== "0") {
@@ -1182,6 +1250,7 @@ const App = ({ salesman }) => {
     //     sceneData: sceneData,
     //     setMapLoading: setMapLoading,
     //     zoneId: zoneId,
+    //     notification: false,
     //   });
     // }
   }, [selected]);
@@ -1204,27 +1273,6 @@ const App = ({ salesman }) => {
       // });
     }
   }, [POKposition]);
-
-  // AutoSave co 30 sekund:
-  useEffect(() => {
-    console.log(sceneData);
-
-    const interval = setInterval(() => {
-      console.log("------------ AUTOSAVE -------------");
-      if (sceneData) {
-        SaveConfigToAPI({
-          shopId: shopId,
-          sceneData: sceneData,
-          setItemEdited: setItemEdited,
-          setMapDataLoaded: setMapDataLoaded,
-          zoneId: zoneId,
-          notification: false,
-        });
-      }
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, [sceneData]);
 
   // Funkcja do zapisywania skali
   const saveScale = () => {
@@ -1509,6 +1557,12 @@ const App = ({ salesman }) => {
     return item;
   };
 
+  useEffect(() => {
+    if (view2D) {
+      centerMapToWalls(walls);
+    }
+  }, [view2D]);
+
   return (
     <div
       className="App"
@@ -1525,12 +1579,7 @@ const App = ({ salesman }) => {
 
       {editMode !== "0" && (
         <>
-          <Switcher3D
-            controlsRef={controlsRef}
-            view2D={view2D}
-            setView2D={setView2D}
-            started2dPosition={started2dPosition}
-          />
+          <Switcher3D view2D={view2D} setView2D={setView2D} />
           <TopBar
             shopname={shopName}
             zones={zones}
@@ -1774,7 +1823,7 @@ const App = ({ salesman }) => {
             makeDefault
             ref={controlsRef}
             enableDamping={false}
-            // enableRotate={!view2D}
+            enableRotate={!view2D}
             minZoom={10}
             maxPolarAngle={Math.PI / 2}
             target={
@@ -2021,6 +2070,19 @@ const App = ({ salesman }) => {
       )}
 
       <ToastContainer position="top-right" autoClose={2500} />
+      <div
+        style={{
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          zIndex: 9999,
+          transform: "translate(-50%, -50%)",
+          opacity: 0.35,
+          fontSize: "26px",
+        }}
+      >
+        +
+      </div>
     </div>
   );
 };

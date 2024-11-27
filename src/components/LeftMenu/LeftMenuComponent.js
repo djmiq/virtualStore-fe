@@ -74,6 +74,7 @@ export const LeftMenuComponent = (props) => {
         <div className="left-menu-main-content">
           {/* Renderowanie elementów menu na podstawie struktury menu */}
           {menuStructure &&
+            menuStructure.length > 0 &&
             menuStructure.map((item, key) => {
               return (
                 <LeftMenuItem

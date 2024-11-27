@@ -72,10 +72,6 @@ export function CopingGroupElements(elements, props) {
     axios
       .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes/copy`, body)
       .then((response) => {
-        if (!response.data.status.success) {
-          setDataLoading(false);
-          return;
-        }
         if (response.status === 200) {
           addNewElementToCanvas(
             response.data.addedUidList,
@@ -87,5 +83,6 @@ export function CopingGroupElements(elements, props) {
           setDataLoading(false);
         }
       });
+    setDataLoading(false);
   }
 }

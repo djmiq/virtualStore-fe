@@ -4,7 +4,6 @@ import axios from "axios";
 import { API_URL2 } from "../../env";
 import { useParams } from "react-router-dom";
 import { Text } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
 
 export function InterpolatedPath(pointA, pointB, step) {
   const interpolatePoints = [];
@@ -35,8 +34,8 @@ const StartCircle = ({ position, radius, text, color }) => {
       {/* Napis w środku kółka */}
       <Text
         position={[0, 0, 0.1]} // Umieszczenie napisu powyżej płaszczyzny kółka
-        fontSize={radius / 1.2} // Rozmiar napisu
-        color={"black"} // Kolor napisu
+        fontSize={radius / 0.75} // Rozmiar napisu
+        color={"white"} // Kolor napisu
         anchorX="center" // Wyrównanie tekstu do środka
         anchorY="middle" // Wyrównanie tekstu do środka
         rotation={[0, 0, (90 * -Math.PI) / 2]}
@@ -48,15 +47,8 @@ const StartCircle = ({ position, radius, text, color }) => {
 };
 
 export function TravelingSalesman(props) {
-  const {
-    shopId,
-    salesmanMarketplaceId,
-    salesmanPathId,
-    additionalParam,
-    zoneId,
-  } = useParams();
+  const { shopId, salesmanMarketplaceId, salesmanPathId, zoneId } = useParams();
 
-  const camera = useThree((state) => state.camera);
   const [pathPoints, setPathPoints] = useState([]);
   const sphereRef = useRef();
   const { findElementByShapeUid, ocadoPickingPoints } = props;
@@ -90,7 +82,7 @@ export function TravelingSalesman(props) {
           const pointB = pathPoints[index + 1];
 
           const distance = Distance(pointA, pointB);
-          const step = 0.25 / distance;
+          const step = 0.75 / distance;
 
           const interpolatedPoints = InterpolatedPath(pointA, pointB, step);
 
@@ -98,7 +90,7 @@ export function TravelingSalesman(props) {
             matrix.setPosition(new THREE.Vector3(x, 0.8, y));
             sphereRef.current.setMatrixAt(sphereRef.current.count, matrix);
             // Set color using hex
-            const color = new THREE.Color(0xff0000); // Example hex value (gray)
+            const color = new THREE.Color(0x000000); // Example hex value (gray)
             sphereRef.current.setColorAt(sphereRef.current.count, color);
             sphereRef.current.count++;
           });
@@ -141,8 +133,8 @@ export function TravelingSalesman(props) {
   return (
     <>
       <instancedMesh ref={sphereRef} args={[null, null, 2000]}>
-        <sphereBufferGeometry args={[0.035, 16, 16]} />
-        <meshBasicMaterial />
+        <sphereBufferGeometry args={[0.15, 16, 16]} />
+        <meshBasicMaterial color={0x000000} />
       </instancedMesh>
       {pathPoints && pathPoints.length > 0 && (
         <>
@@ -153,8 +145,8 @@ export function TravelingSalesman(props) {
               return (
                 <StartCircle
                   key={index}
-                  position={[point.x, 0.84, point.y]}
-                  radius={0.5}
+                  position={[point.x, 1, point.y]}
+                  radius={0.75}
                   text={point.text || pointCounter}
                   color={point.color}
                 />

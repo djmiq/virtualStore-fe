@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { MdOutlineRemoveRedEye, MdDownload } from "react-icons/md";
 import { useState } from "react";
 import { BsArrowDownShort, BsArrowUpShort } from "react-icons/bs";
 import "./LeftMenuItem.scss";
@@ -8,6 +9,28 @@ import { useParams } from "react-router-dom";
 
 // Komponent LeftMenuItem
 export const LeftMenuItem = (props) => {
+  function OcadoIcons() {
+    const styleIcon = {
+      backgroundColor: "#555",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      borderRadius: "50%",
+      width: "20px",
+      height: "20px",
+      marginLeft: "5px",
+    };
+    return (
+      <div style={{ display: "flex" }}>
+        <div style={styleIcon}>
+          <MdOutlineRemoveRedEye />
+        </div>
+        <div style={styleIcon}>
+          <MdDownload />
+        </div>
+      </div>
+    );
+  }
   // Destrukturyzacja propsów
   const {
     children,
@@ -22,6 +45,7 @@ export const LeftMenuItem = (props) => {
     disableClicking,
     toogleChildren,
     setOcadoPickingPoints,
+    ocadoItems,
   } = props;
 
   // Definiowanie stanów childrenState i parentIdState
@@ -53,6 +77,7 @@ export const LeftMenuItem = (props) => {
           changeColorAndText={changeColorAndText}
           dynamicLink={child.dynamicLink}
           setOcadoPickingPoints={setOcadoPickingPoints}
+          ocadoItems={parentIdState === "3" ? true : false}
         />
       );
     });
@@ -147,7 +172,17 @@ export const LeftMenuItem = (props) => {
           }}
         >
           <div style={{ width: "100%" }}>
-            <h5>{props.name}</h5>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <h5>{props.name}</h5>
+              {props.ocadoItems ? <OcadoIcons /> : ""}
+            </div>
+
             {props.name === "Picking Ocado" ? (
               <div>
                 <input
@@ -161,6 +196,7 @@ export const LeftMenuItem = (props) => {
             ) : (
               ""
             )}
+
             <div
               className={`children ${
                 itemToogled || !toogleChildren ? "hidden" : "visible"

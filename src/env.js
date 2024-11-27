@@ -6,5 +6,4 @@
 
 // #dev
 export const API_URL2 = "https://panelweb-dev.pl.auchan.com/virualStore_api2";
-
 export const DEV_MODE = false;

@@ -55,8 +55,6 @@ export function SaveConfigToAPI(props) {
           } else {
             toast(response?.data?.status?.message, { type: "error" });
           }
-        } else {
-          toast("Autozapis", { type: "success", autoClose: 500 });
         }
       });
   }
