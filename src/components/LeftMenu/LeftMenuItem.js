@@ -25,7 +25,12 @@ export const LeftMenuItem = (props) => {
         <div style={styleIcon}>
           <MdOutlineRemoveRedEye />
         </div>
-        <div style={styleIcon}>
+        <div
+          style={styleIcon}
+          onClick={() => {
+            getExcelReport();
+          }}
+        >
           <MdDownload />
         </div>
       </div>
@@ -46,14 +51,18 @@ export const LeftMenuItem = (props) => {
     toogleChildren,
     setOcadoPickingPoints,
     ocadoItems,
+    setPickingWalkId,
   } = props;
 
   // Definiowanie stanów childrenState i parentIdState
   const [childrenState, setChildrenState] = useState(children);
+  const [childrenStateFull, setChildrenStateFull] = useState(children);
   const { shopId, zoneId } = useParams();
   const [parentIdState, setParentIdState] = useState(parentId);
   // Definiowanie stanu itemToogled z początkową wartością true
   const [itemToogled, setItemToogled] = useState(!toogleChildren);
+  const [searchValue, setSearchValue] = useState("");
+  const [alternative, setAlternative] = useState(false);
 
   // Tworzenie referencji do elementu
   const itemRef = useRef();
@@ -62,10 +71,12 @@ export const LeftMenuItem = (props) => {
   let arrayOfChildren = [];
   if (childrenState) {
     childrenState.forEach((child, key) => {
-      arrayOfChildren.push(
+      const id = child.id;
+      const splitedId = id.split(";");
+      const element = (
         <LeftMenuItem
           key={key}
-          name={child.name}
+          name={alternative ? splitedId[1] : child.name}
           color={child.color}
           level={props.level + 1}
           children={child.subOptions}
@@ -78,42 +89,83 @@ export const LeftMenuItem = (props) => {
           dynamicLink={child.dynamicLink}
           setOcadoPickingPoints={setOcadoPickingPoints}
           ocadoItems={parentIdState === "3" ? true : false}
+          setPickingWalkId={setPickingWalkId}
         />
       );
+      arrayOfChildren.push(element);
     });
   }
 
   // Funkcja obsługująca kliknięcie elementu
   const clickHandle = (event) => {
-    axios.get(dynamicLink).then((response) => {
-      setParentIdState(props.id);
-      setChildrenState(response.data);
-      setItemToogled(false);
-    });
     if (dynamicLink) {
-      // Jeśli dynamicLink jest zdefiniowany, wykonaj powyższe operacje
+      axios.get(dynamicLink).then((response) => {
+        setParentIdState(props.id);
+        setChildrenState(response.data);
+        setChildrenStateFull(response.data);
+        setItemToogled(false);
+      });
     } else {
       if (arrayOfChildren.length > 0) {
         setItemToogled(false);
       } else {
-        axios
-          .get(
-            API_URL2 +
-              `/VirtualStore/Shop/${shopId}/${zoneId}/get-report/` +
-              parentId +
-              "|" +
-              props.id
-          )
-          .then((response) => {
-            setLeftMenuOpened(false);
-            changeColorAndText(response.data);
-            if (props.parentId === "3") {
-              setOcadoPickingPoints(response.data);
-            }
-          });
+        const propsId = props.id;
+        const splitedId = propsId.split(";");
+        setPickingWalkId(splitedId[1]);
+        if (parentId === "3") {
+          axios
+            .get(
+              API_URL2 +
+                `/VirtualStore/Shop/${shopId}/${zoneId}/get-report/` +
+                parentId +
+                "|" +
+                props.id
+            )
+            .then((response) => {
+              setLeftMenuOpened(false);
+              changeColorAndText(response.data);
+              if (props.parentId === "3") {
+                setOcadoPickingPoints(response.data);
+              }
+            });
+        } else {
+          axios
+            .get(
+              API_URL2 +
+                `/VirtualStore/Shop/${shopId}/${zoneId}/get-report/` +
+                props.id
+            )
+            .then((response) => {
+              setLeftMenuOpened(false);
+              changeColorAndText(response.data);
+              if (props.parentId === "3") {
+                setOcadoPickingPoints(response.data);
+              }
+            });
+        }
       }
       event.stopPropagation();
     }
+  };
+
+  const getExcelReport = () => {
+    axios
+      .get(
+        API_URL2 +
+          `/VirtualStore/Shop/${shopId}/${zoneId}/get-excel-report/` +
+          parentId +
+          "|" +
+          props.id
+      )
+      .then((response) => {
+        const csv = response.data;
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "report.csv";
+        a.click();
+      });
   };
 
   // Definiowanie stylu elementu
@@ -134,11 +186,26 @@ export const LeftMenuItem = (props) => {
 
   useEffect(() => {
     setChildrenState(children);
+    setChildrenStateFull(children);
   }, [children]);
 
   useEffect(() => {
     setItemToogled(!toogleChildren);
   }, [toogleChildren]);
+
+  useEffect(() => {
+    if (searchValue) {
+      const filteredChildren = childrenStateFull.filter((child) => {
+        // fiter by id or name
+        return (
+          child.id.includes(searchValue) || child.name.includes(searchValue)
+        );
+      });
+      setChildrenState(filteredChildren);
+    } else {
+      setChildrenState(childrenStateFull);
+    }
+  }, [searchValue]);
 
   return (
     <div
@@ -197,15 +264,75 @@ export const LeftMenuItem = (props) => {
               ""
             )}
 
-            <div
-              className={`children ${
-                itemToogled || !toogleChildren ? "hidden" : "visible"
-              }`}
-            >
+            {props.name === "Picking Ocado" &&
+            props.children &&
+            props.children.length > 0 ? (
+              <div>
+                <input
+                  type="text"
+                  placeholder="Wyszukaj..."
+                  onChange={(e) => {
+                    setSearchValue(e.target.value);
+                  }}
+                />
+              </div>
+            ) : (
+              ""
+            )}
+
+            <div className={`children ${itemToogled ? "hidden" : "visible"}`}>
               {arrayOfChildren}
             </div>
           </div>
-          <div style={{ display: "flex", marginTop: "12px" }}>
+          <div
+            style={{ display: "flex", marginTop: "12px", position: "relative" }}
+          >
+            {props.name === "Picking Ocado" ? (
+              <div
+                style={{
+                  position: "absolute",
+                  top: "-8px",
+                  right: "15px",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                <div
+                  style={{
+                    marginRight: "5px",
+                    fontSize: 12,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Adr. alternatywne
+                </div>
+                <div
+                  onClick={() => setAlternative(true)}
+                  style={{
+                    cursor: "pointer",
+                    backgroundColor: alternative ? "#4988BC" : "#444444",
+                    padding: "5px",
+                    borderRadius: "5px",
+                    marginRight: "5px",
+                  }}
+                >
+                  TAK
+                </div>
+                <div
+                  onClick={() => setAlternative(false)}
+                  style={{
+                    cursor: "pointer",
+                    backgroundColor: alternative ? "#444444" : "#4988BC",
+                    padding: "5px",
+                    borderRadius: "5px",
+                  }}
+                >
+                  NIE
+                </div>
+              </div>
+            ) : (
+              ""
+            )}
             {arrayOfChildren.length > 0 ? (
               itemToogled || !toogleChildren ? (
                 <BsArrowDownShort />

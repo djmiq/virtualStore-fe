@@ -41,7 +41,7 @@ export const Object = (props) => {
   };
 
   if (!allObjects[props.shape]?.parameters) {
-    console.log("No parameters for shape: ", props);
+    // console.log("No parameters for shape: ", props);
   }
 
   if (allObjects[props.shape]?.parameters) {

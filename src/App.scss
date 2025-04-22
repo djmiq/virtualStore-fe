@@ -7,6 +7,31 @@ body {
   overflow: hidden !important;
 }
 
+/* Stylizacja dla przeglądarek wspierających pseudoelementy scrollbar */
+::-webkit-scrollbar {
+  width: 8px; /* Szerokość paska przewijania */
+  height: 8px; /* Wysokość paska przewijania */
+}
+
+::-webkit-scrollbar-thumb {
+  background: #555555; /* Kolor uchwytu */
+  border-radius: 8px; /* Zaokrąglenie */
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #444444; /* Kolor uchwytu podczas hover */
+}
+
+::-webkit-scrollbar-track {
+  background: transparent; /* Tło paska przewijania */
+}
+
+/* Opcjonalnie dla widocznego hover: */
+body {
+  scrollbar-color: #555555 transparent; /* Kolory scrollbar w przeglądarkach wspierających */
+  scrollbar-width: thin; /* Cieńszy pasek przewijania w Firefoksie */
+}
+
 .App {
   position: relative !important;
   width: 100%;

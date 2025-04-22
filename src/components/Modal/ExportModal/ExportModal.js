@@ -193,6 +193,16 @@ export const ExportModal = ({ isOpen, onClose, scene, camera }) => {
                 </button>
               </div>
             </div>
+            <div className="export-modal__content__item">
+              <h2>Wybierz Dział</h2>
+              <div className="export-modal__content__item__buttons">
+                <select name="zone" id="zone">
+                  <option value="1">Dział 1</option>
+                  <option value="2">Dział 2</option>
+                  <option value="3">Dział 3</option>
+                </select>
+              </div>
+            </div>
 
             <div className="export-modal__content__item">
               <button className="export-button" onClick={() => exportMap()}>

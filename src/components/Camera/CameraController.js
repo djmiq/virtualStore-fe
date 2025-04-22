@@ -1,9 +1,17 @@
 import { useRef, useEffect } from "react";
 import { useThree, useFrame } from "@react-three/fiber";
 import { toast } from "react-toastify";
+import * as THREE from "three";
 
 // Komponent CameraController
-const CameraController = ({ targetAddress, sceneData, setSelected }) => {
+const CameraController = ({
+  targetAddress,
+  sceneData,
+  setSelected,
+  controlsRef,
+  cameraRef,
+  setCenterAtElementAddress,
+}) => {
   // Pobieranie kamery z kontekstu Three.js
   const { camera } = useThree();
   // Referencja do docelowego elementu
@@ -21,17 +29,63 @@ const CameraController = ({ targetAddress, sceneData, setSelected }) => {
       });
 
       // Znajdowanie docelowego elementu na podstawie adresu
-      const targetElement = elements.find(
-        (child) => child.userData.address === targetAddress
-      );
+      const targetElement = elements.find((child) => {
+        if (child.userData.address) {
+          return child.userData.address.includes(targetAddress);
+        } else {
+          return false;
+        }
+      });
 
       if (targetElement) {
-        // Ustawianie referencji do docelowego elementu
+        // Ustawienie referencji do docelowego elementu
         targetRef.current = targetElement;
-        // Ustawianie kamery, aby patrzyła na docelowy element
-        camera.lookAt(targetElement.position);
-        // Ustawianie wybranego elementu
+
+        // Obliczenie nowej pozycji kamery w oparciu o cel
+        const offsetDistance = 7; // Odległość kamery od celu
+        const targetPosition = new THREE.Vector3(
+          targetElement.position.x,
+          targetElement.position.y + 0.01, // Lekka korekta w osi Y
+          targetElement.position.z
+        );
+
+        // Ustawienie celu kontrolera
+        if (controlsRef.current) {
+          controlsRef.current.target.copy(targetPosition); // Ustawienie celu kontrolera
+        }
+
+        // Kamera powinna być umieszczona w odpowiedniej odległości od celu
+        const cameraPosition = new THREE.Vector3(
+          targetElement.position.x,
+          targetElement.position.y, // Utrzymujemy Y
+          targetElement.position.z + offsetDistance // Oddalamy kamerę
+        );
+
+        // Ustawienie pozycji kamery w kontrolerze
+        if (cameraRef.current) {
+          cameraRef.current.position.copy(cameraPosition); // Ustawiamy pozycję kamery
+          cameraRef.current.lookAt(targetPosition); // Ustawienie kamery, aby patrzyła na cel
+        }
+
+        // Wyłączenie kontrolera, aby nie nadpisał ustawienia kamery
+        if (controlsRef.current) {
+          controlsRef.current.enabled = false;
+        }
+
+        // Wymuszenie aktualizacji kamery
+        if (cameraRef.current) {
+          cameraRef.current.updateProjectionMatrix();
+        }
+
+        // Włączenie kontrolera po ustawieniu kamery
+        if (controlsRef.current) {
+          controlsRef.current.enabled = true;
+          controlsRef.current.update(); // Zaktualizowanie kontrolera
+        }
+
+        // Ustawienie wybranego elementu (opcjonalne)
         setSelected([targetElement]);
+        setCenterAtElementAddress("");
       } else {
         // Wyświetlanie powiadomienia, jeśli nie znaleziono elementu
         toast(`Nie znaleziono elementu z adresem ${targetAddress}`, {

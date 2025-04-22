@@ -1,6 +1,5 @@
 import { BsBadge3D } from "react-icons/bs";
 import { Tooltip as ReactTooltip } from "react-tooltip";
-import * as THREE from "three";
 import "./Switcher3D.scss";
 
 export const Switcher3D = (props) => {

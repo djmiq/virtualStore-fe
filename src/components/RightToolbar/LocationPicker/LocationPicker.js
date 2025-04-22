@@ -57,6 +57,9 @@ export const LocationPicker = (props) => {
                 className={`${index === activeLocationItem ? "selected" : ""}`}
                 onClick={() => {
                   setActiveLocationItem(index);
+                  setPointA(null);
+                  setPointB(null);
+                  setGetLocationsMode(true);
                 }}
               >
                 <td>{override.temperatureRegime}</td>

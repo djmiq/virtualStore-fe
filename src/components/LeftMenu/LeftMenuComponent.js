@@ -18,6 +18,7 @@ export const LeftMenuComponent = (props) => {
     setDataType, // Funkcja do ustawiania typu danych
     changeColorAndText, // Funkcja do zmiany koloru i tekstu
     setOcadoPickingPoints, // Funkcja do ustawiania punktów Ocado
+    setPickingWalkId, // Funkcja do ustawiania id Pickingu
   } = props;
 
   // Definiowanie stanów komponentu
@@ -104,6 +105,7 @@ export const LeftMenuComponent = (props) => {
                       : false
                   }
                   setOcadoPickingPoints={setOcadoPickingPoints} // Funkcja do ustawiania punktów Ocado
+                  setPickingWalkId={setPickingWalkId} // Funkcja do ustawiania id Pickingu
                 />
               );
             })}

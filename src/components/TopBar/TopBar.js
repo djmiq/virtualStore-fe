@@ -10,7 +10,7 @@ function useQuery() {
 
 export const TopBar = (props) => {
   const [toogledMenu, setToogledMenu] = useState(false);
-  const { zones, shopname, setCenterAtElementAddress } = props;
+  const { zones, shopname, setCenterAtElementAddress, pickingWalkId } = props;
   const navigate = useNavigate();
   const { shopId, uids, selectedId, editMode, zoneId } = useParams();
   const [searchValue, setSearchValue] = useState("");
@@ -63,6 +63,12 @@ export const TopBar = (props) => {
           </div>
         )}
         <div>{shopname}</div>
+        {pickingWalkId && (
+          <div>
+            <br />
+            {pickingWalkId}
+          </div>
+        )}
         {inventoryModeQ === "true" && (
           <div
             style={{
@@ -111,7 +117,6 @@ export const TopBar = (props) => {
                 }}
                 onClick={() => {
                   setSearchValue("");
-                  // console.log("clear");
                 }}
               >
                 <IoClose size={15} />

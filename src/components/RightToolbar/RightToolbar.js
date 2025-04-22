@@ -1,9 +1,10 @@
-import React, { useEffect } from "react";
+import React from "react";
 import "./RightToolbar.scss";
 import { BiMove, BiSave, BiSpreadsheet } from "react-icons/bi";
 import { MdInput } from "react-icons/md";
 import { TbRotate, TbRotate2 } from "react-icons/tb";
 import { MdAddCircleOutline, MdZoomOutMap, MdHelp } from "react-icons/md";
+import { FaBatteryHalf } from "react-icons/fa";
 import { TbWall } from "react-icons/tb";
 import { BiSelection } from "react-icons/bi";
 import { useParams } from "react-router-dom";
@@ -53,6 +54,8 @@ export const RightToolbar = (props) => {
     setAddressingMode,
     centerMapToWalls,
     walls,
+    batteryShowMode,
+    setBatteryShowMode,
   } = props;
 
   let { shopId, zoneId } = useParams();
@@ -63,13 +66,6 @@ export const RightToolbar = (props) => {
 
   const [showPointsTable, setShowPointsTable] = useState(false);
   const [showSCTable, setShowSCTable] = useState(false);
-  const [selectedItem, setSelectedItem] = useState(null);
-  const [selectedPoints, setSelectedPoints] = useState(null);
-
-  useEffect(() => {
-    if (!selectedPoints) {
-    }
-  }, [selectedItem]);
 
   return (
     <div className="top-menu-container">
@@ -104,13 +100,19 @@ export const RightToolbar = (props) => {
         <MdInput />
       </div>
       <div
+        className={`item ${batteryShowMode ? "active" : "disabled"}`}
+        onClick={() => setBatteryShowMode((prev) => !prev)}
+        id="battery-icon"
+      >
+        <FaBatteryHalf />
+      </div>
+      <div
         className={`item ${settingPOK ? "active" : "disabled"}`}
         id="pok-icon"
       >
         <FaMapPin
           onClick={() => {
             setShowPointsTable(!showPointsTable);
-            setGetLocationsMode((prev) => !prev);
           }}
         />
         {showPointsTable && (

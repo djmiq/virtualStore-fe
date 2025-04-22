@@ -3,7 +3,15 @@ import { API_URL2 } from "../../env";
 import { toast } from "react-toastify";
 
 export function SaveConfigToAPI(props) {
-  const { shopId, sceneData, setMapLoading, zoneId, notification } = props;
+  const {
+    shopId,
+    sceneData,
+    setMapLoading,
+    zoneId,
+    notification,
+    shopIdQ,
+    zoneIdQ,
+  } = props;
 
   let items = [];
   const scene = sceneData;
@@ -12,15 +20,11 @@ export function SaveConfigToAPI(props) {
       child.children.forEach((item) => {
         if (!isNaN(item.uniqueId)) {
           let rotationInDegrees = 0;
-          if (item.rotation.x === Math.PI && item.rotation.z === Math.PI) {
-            rotationInDegrees = (item.rotation.y * 180) / Math.PI - 180;
-          } else if (
-            item.rotation.x === -Math.PI &&
-            item.rotation.z === -Math.PI
-          ) {
-            rotationInDegrees = (item.rotation.y * 180) / Math.PI + 180;
-          } else {
-            rotationInDegrees = (item.rotation.y * 180) / Math.PI;
+          // Konwersja rotacji wokół osi Y z radianów na stopnie
+          rotationInDegrees = (item.rotation.y * 180) / Math.PI;
+
+          if (Math.abs(item.rotation.x) === Math.PI) {
+            rotationInDegrees = 180 - rotationInDegrees;
           }
 
           items.push({
@@ -31,7 +35,7 @@ export function SaveConfigToAPI(props) {
             width: Number(item.geometry.parameters.width).toFixed(0) * 100,
             depth: Number(item.geometry.parameters.depth).toFixed(0) * 100,
             height: Number(item.geometry.parameters.height).toFixed(0) * 100,
-            rotation: Number(rotationInDegrees.toFixed(0)) % 360,
+            rotation: Number(rotationInDegrees.toFixed(0)),
           });
         }
       });
@@ -46,7 +50,11 @@ export function SaveConfigToAPI(props) {
       setMapLoading(true);
     }
     axios
-      .post(API_URL2 + `/VirtualStore/${shopId}/${zoneId}/Shapes`, body)
+      .post(
+        API_URL2 +
+          `/VirtualStore/${shopId || shopIdQ}/${zoneId || zoneIdQ}/Shapes`,
+        body
+      )
       .then((response) => {
         if (notification) {
           setMapLoading(false);

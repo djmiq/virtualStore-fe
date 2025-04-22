@@ -4,13 +4,14 @@ h5 {
 .children {
   overflow: hidden;
   width: 100% !important;
+  max-height: 0;
   transition: all 0.5s;
   visibility: none;
   max-height: 0;
 }
 
 .visible {
-  max-height: 2000px;
+  max-height: fit-content;
   visibility: visible;
 }
 
@@ -33,5 +34,9 @@ h5 {
     border: 1px solid rgba(255, 255, 255, 0.2);
     padding: 0 10px;
     margin: 10px;
+
+    &::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+    }
   }
 }

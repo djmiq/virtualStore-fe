@@ -36,6 +36,7 @@
   }
   .left-menu-main-content {
     width: 100%;
+    overflow: auto;
 
     .menu-item {
       display: flex;
