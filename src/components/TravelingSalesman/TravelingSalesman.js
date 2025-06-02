@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import axios from "axios";
-import { API_URL2 } from "../../env";
+import { API_URL2, CLOUD_PICKER_API } from "../../env";
 import { useParams } from "react-router-dom";
 import { Text } from "@react-three/drei";
 
@@ -110,25 +110,74 @@ export function TravelingSalesman(props) {
 
   // Wczytywanie punktów
   useEffect(() => {
-    if (ocadoPickingPoints && ocadoPickingPoints.length === 0) {
+    if (salesmanPathId) {
       axios
         .get(
           `${API_URL2}/Salesman/get-path-for-view/${shopId}/${zoneId}/${salesmanMarketplaceId}/${salesmanPathId}`
         )
         .then((response) => {
           const tempPoints = response.data.checkpoints;
-          const reversedPoints = tempPoints.map((point) => {
-            point.x = (point.x / 100) * -1;
-            point.y = point.y / 100;
-            return point;
-          });
-          setPathPoints(reversedPoints);
+          if (tempPoints && tempPoints.length > 0) {
+            const reversedPoints = tempPoints.map((point) => {
+              point.x = (point.x / 100) * -1;
+              point.y = point.y / 100;
+              return point;
+            });
+            setPathPoints(reversedPoints);
+          }
         });
-    }
+      // axios
+      // .get(
+      //   `${CLOUD_PICKER_API}/Picking/Picking_Order/geo-sequence?pickingPathId=${salesmanPathId}&shopId=${shopId}`
+      // )
+      // .then((response) => {
+      //   const geoSequencePoints = response.data.map(item => {
+      //     const returnElement = findElementByShapeUid(item.shapeUid);
+      //     return {
+      //       x: returnElement.props.position[0],
+      //       y: returnElement.props.position[2],
+      //       color: "red",
+      //       isPickupPoint: true,
+      //       text: item.display1
+      //     };
+      //   });
+      //   setPathPoints(geoSequencePoints);
+      // });
+
+
+      // Nowy sposób z punktami pośrednimi
+      axios
+      .get(
+        `${CLOUD_PICKER_API}/Picking/Picking_Order/geo-sequence-points?pickingPathId=${salesmanPathId}&shopId=${shopId}`
+      )
+      .then((response) => {
+        let itemCounter = 0;
+        const geoSequencePoints = response.data.map((item, key) => {
+
+          if(item.isPick) {
+            itemCounter++;
+          }
+          return {
+            x: item.x/100,
+            y: item.y/100,
+            color: "red",
+            isPickupPoint: item.isPick,
+            text: itemCounter
+          };
+        });
+        console.log(geoSequencePoints);
+        setPathPoints(geoSequencePoints);
+      });
+      }
+    
   }, [shopId, salesmanMarketplaceId, salesmanPathId]);
 
   // Przejdź przez elementy szukając adresów
   let pointCounter = 0;
+
+  useEffect(() => {
+    console.log(pathPoints);
+  }, [pathPoints]);
 
   return (
     <>
