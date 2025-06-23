@@ -13,6 +13,7 @@ import "react-tooltip/dist/react-tooltip.css";
 import { Tooltip as ReactTooltip } from "react-tooltip";
 import { SaveMapToAPI } from "../models/SaveMapToAPI";
 import { FaMapPin } from "react-icons/fa";
+import { AiFillDownCircle } from "react-icons/ai";
 import { useState } from "react";
 import { LocationPicker } from "./LocationPicker/LocationPicker";
 import { TfiExport } from "react-icons/tfi";
@@ -56,6 +57,8 @@ export const RightToolbar = (props) => {
     walls,
     batteryShowMode,
     setBatteryShowMode,
+    setSettingNewPOK,
+    settingNewPOK,
   } = props;
 
   let { shopId, zoneId } = useParams();
@@ -132,6 +135,17 @@ export const RightToolbar = (props) => {
             />
           </div>
         )}
+      </div>
+
+      <div
+        className={`item ${settingNewPOK ? "active" : "disabled"}`}
+        id="new-pok-icon"
+      >
+        <AiFillDownCircle
+          onClick={() => {
+            setSettingNewPOK(!settingNewPOK);
+          }}
+        />
       </div>
       <div
         className={`item ${scLocationsMode ? "active" : "disabled"}`}
@@ -365,6 +379,12 @@ export const RightToolbar = (props) => {
         place="left"
         html="<b>Wyśrodkuj mapę</b><i> <br> Kliknij, aby wyśrodkować<br>
         i dopasować mapę do ekranu.</i>"
+      />
+      <ReactTooltip
+        anchorId="new-pok-icon"
+        place="left"
+        html="<b>Ustaw nowy POK</b><i> <br> Wybierz, jeżeli chcesz ustawić nowy POK.<br>
+        Kliknij na mapie w miejscu w którym znajduje się nowy POK.</i>"
       />
     </div>
   );

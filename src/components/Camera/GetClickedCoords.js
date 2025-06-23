@@ -11,7 +11,7 @@ export default function GetClickedCoords(props) {
   // Referencja do wektora myszy
   const mouse = useRef(new Vector2());
   // Destrukturyzacja propsów
-  const { setPointA, setPointB } = props;
+  const { setPointA, setPointB, mode } = props;
 
   // Tablica do przechowywania punktów kliknięcia
   let points = [null, null];
@@ -34,13 +34,20 @@ export default function GetClickedCoords(props) {
       const { point } = intersects[0];
       if (points[0] === null) {
         points[0] = point;
+        if (mode === "oneLocation") {
+          setPointA(points[0]);
+        }
       } else {
         if (points[0] === point) {
           return;
         } else {
           points[1] = point;
-          setPointA(points[0]);
-          setPointB(points[1]);
+          if (mode === "oneLocation") {
+            setPointA(points[0]);
+          } else {
+            setPointA(points[0]);
+            setPointB(points[1]);
+          }
         }
       }
     }

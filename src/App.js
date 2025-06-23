@@ -121,7 +121,7 @@ const App = ({ salesman }) => {
   const [dataLoading, setDataLoading] = useState(false); // Stan ładowania danych
   const [mapSettingPosition, setMapSettingPosition] = useState(false); // Stan ustawiania pozycji mapy
   const [settingPOK] = useState(false); // Stan ustawiania POK
-  const [POKposition, setPOKposition] = useState(null); // Pozycja POK
+  const [POKposition, setPOKposition] = useState({x: 0, y: 0, z: 0}); // Pozycja POK
   const [centerMap, setCenterMap] = useState([0, 0]); // Centrum mapy
   const [floorDimensions, setFloorDimensions] = useState([1000, 1000]); // Wymiary podłogi
   const [settingCameraZoom, setSettingCameraZoom] = useState(false); // Stan ustawiania zoomu kamery
@@ -154,6 +154,7 @@ const App = ({ salesman }) => {
   const [statictics, setStatictics] = useState([]); // Pobieranie statystyk do InventoryModal
   const [batteryShowMode, setBatteryShowMode] = useState(false); // Tryb pokazywania stanu baterii
   const [batteryLoaded, setBatteryLoaded] = useState(false); // Stan załadowania baterii
+  const [settingNewPOK, setSettingNewPOK] = useState(false); // Stan ustawiania nowego POK
   // Dodanie stanu do przechowywania pozycji myszy
   const mousePosition = useRef({ x: 0, y: 0 });
 
@@ -493,7 +494,6 @@ const App = ({ salesman }) => {
       .get(API_URL2 + `/VirtualStore/Shop/${shopId || shopIdQ}`)
       .then((response) => {
         setShopName(response.data.shopName);
-        setPOKposition([response.data.pokX, response.data.pokY]);
       });
 
     if (uids === undefined || uids === "0") {
@@ -1648,12 +1648,49 @@ const App = ({ salesman }) => {
     }
   }, [objectOnCanvas, batteryLoaded]);
 
+
+  useEffect(() => {
+    if (settingNewPOK) {
+      const data = 
+        {
+          displayName: "POK",
+          uid: "POK",
+          zone: zoneId,
+          x: POKposition.x*-100,
+          y: POKposition.z*100
+        }
+      axios.post(API_URL2 + `/VirtualStore/${shopId}/POK`, [data])
+        .then((response) => {
+          console.log(response);
+          setSettingNewPOK(false);
+        })
+        .catch((error) => {
+        console.log(error);
+      });
+    }
+    console.log('POKposition useEffect', POKposition)
+  }, [POKposition]);
+
+  useEffect(() => {
+    
+      axios.get(API_URL2 + `/VirtualStore/${shopId}/POK`)
+        .then((response) => {
+          console.log('response', response)
+          setPOKposition({x: response.data[0].x/100*-1, y:0, z: response.data[0].y/100})
+          setSettingNewPOK(false);
+        })
+        .catch((error) => {
+        console.log(error);
+      });
+    
+  }, []);
+
   return (
     <div
       className="App"
       style={{
         cursor:
-          getLocationsMode || scLocationsMode || addingWallMode || scaleModal
+          getLocationsMode || scLocationsMode || addingWallMode || scaleModal || settingNewPOK
             ? "crosshair"
             : "default",
       }}
@@ -1737,6 +1774,8 @@ const App = ({ salesman }) => {
             activeLocationItem={activeLocationItem}
             setPointA={setPointA}
             setPointB={setPointB}
+            setSettingNewPOK={setSettingNewPOK}
+            settingNewPOK={settingNewPOK}
             scLocations={scLocations}
             scLocationsMode={scLocationsMode}
             setActiveSCItemIndex={setActiveSCItemIndex}
@@ -1900,6 +1939,10 @@ const App = ({ salesman }) => {
             <GetClickedCoords setPointA={setPointA} setPointB={setPointB} />
           )}
 
+          {settingNewPOK && (
+            <GetClickedCoords setPointA={setPOKposition} setPointB={null} mode="oneLocation" />
+          )}
+
           {scaleModal && (
             <GetClickedCoords
               setPointA={setScalePointA}
@@ -2016,6 +2059,14 @@ const App = ({ salesman }) => {
             />
           ) : (
             ""
+          )}
+
+          {POKposition && (
+        <POK
+              position={[POKposition.x, POKposition.z]}
+              text="POK"
+              color={"#000000"}
+            />
           )}
           {startStopLocation &&
           startStopLocation.defaultEndLocation &&

@@ -158,7 +158,7 @@ export function TravelingSalesman(props) {
             itemCounter++;
           }
           return {
-            x: item.x/100,
+            x: (item.x/100)*-1,
             y: item.y/100,
             color: "red",
             isPickupPoint: item.isPick,
