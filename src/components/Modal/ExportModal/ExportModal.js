@@ -2,15 +2,13 @@ import React, { useEffect, useState } from "react";
 import "./ExportModal.scss";
 import { AiOutlineClose } from "react-icons/ai";
 import * as THREE from "three";
-import { PDFDocument } from "pdf-lib";
 
-export const ExportModal = ({ isOpen, onClose, scene, camera }) => {
+export const ExportModal = ({ isOpen, onClose, scene, camera, gl }) => {
   const [exportFormat, setExportFormat] = useState("JPG");
-  const [maxTextureSize, setMaxTextureSize] = useState(16384); // Domyślna wartość
-  const [width, setWidth] = useState(16384); // Domyślna wartość
-  const [height, setHeight] = useState(16384); // Domyślna wartość
+  const [maxTextureSize, setMaxTextureSize] = useState(4096); // Zmniejszona domyślna wartość
+  const [width, setWidth] = useState(4096); // Zmniejszona domyślna wartość
+  const [height, setHeight] = useState(4096); // Zmniejszona domyślna wartość
   const [ratio, setRatio] = useState(1); // Początkowy stosunek szerokości do wysokości
-  const tileSize = 1024; // Rozmiar kafelka
   const [loading, setLoading] = useState(false); // Stan do kontroli ładowania
 
   // Funkcja do aktualizacji width/height na podstawie canvasu
@@ -34,15 +32,16 @@ export const ExportModal = ({ isOpen, onClose, scene, camera }) => {
   }, []);
 
   useEffect(() => {
-    const canvas = document.createElement("canvas");
-    if (canvas.width > canvas.height) {
+    if (ratio > 1) {
+      // Szerokość większa niż wysokość
       setWidth(maxTextureSize);
-      setHeight(maxTextureSize / ratio);
+      setHeight(Math.round(maxTextureSize / ratio));
     } else {
-      setWidth(maxTextureSize * ratio);
+      // Wysokość większa lub równa szerokości
+      setWidth(Math.round(maxTextureSize * ratio));
       setHeight(maxTextureSize);
     }
-  }, [ratio]);
+  }, [ratio, maxTextureSize]);
 
   // Funkcja do ukrywania obiektu o danym UUID bez jego usuwania
   const hideObjectByUUID = (scene, uuid) => {
@@ -60,112 +59,130 @@ export const ExportModal = ({ isOpen, onClose, scene, camera }) => {
     }
   };
 
-  // Funkcja renderująca kafelki
-  const renderTile = (
-    renderer,
-    scene,
-    camera,
-    offsetX,
-    offsetY,
-    tileWidth,
-    tileHeight,
-    canvasContext,
-    fullWidth,
-    fullHeight
-  ) => {
-    camera.setViewOffset(
-      fullWidth,
-      fullHeight,
-      offsetX,
-      offsetY,
-      tileWidth,
-      tileHeight
-    );
-    renderer.render(scene, camera);
-    const canvas = renderer.domElement;
-    canvasContext.drawImage(
-      canvas,
-      0,
-      0,
-      tileWidth,
-      tileHeight,
-      offsetX,
-      offsetY,
-      tileWidth,
-      tileHeight
-    );
-    camera.clearViewOffset();
+  // Funkcja do ukrywania wszystkich ścian
+  const hideWalls = (scene) => {
+    scene.traverse((child) => {
+      if (child.type === "Mesh" && child.material) {
+        // Sprawdź czy to ściana na podstawie materiału i geometrii
+        if (child.material.map && child.material.map.source && 
+            child.material.map.source.data && 
+            child.material.map.source.data.src && 
+            child.material.map.source.data.src.includes("wall.jpg")) {
+          child.visible = false;
+        }
+        // Alternatywnie sprawdź czy obiekt ma właściwości charakterystyczne dla ścian
+        else if (child.geometry && child.geometry.parameters && 
+                 child.geometry.parameters.depth && 
+                 child.geometry.parameters.height === 2) {
+          child.visible = false;
+        }
+      }
+    });
+  };
+
+  // Funkcja do przywrócenia widoczności wszystkich ścian
+  const showWalls = (scene) => {
+    scene.traverse((child) => {
+      if (child.type === "Mesh" && child.material) {
+        // Sprawdź czy to ściana na podstawie materiału i geometrii
+        if (child.material.map && child.material.map.source && 
+            child.material.map.source.data && 
+            child.material.map.source.data.src && 
+            child.material.map.source.data.src.includes("wall.jpg")) {
+          child.visible = true;
+        }
+        // Alternatywnie sprawdź czy obiekt ma właściwości charakterystyczne dla ścian
+        else if (child.geometry && child.geometry.parameters && 
+                 child.geometry.parameters.depth && 
+                 child.geometry.parameters.height === 2) {
+          child.visible = true;
+        }
+      }
+    });
+  };
+
+  // Funkcja do ustawienia wszystkich elementów jako białe z czarną czcionką
+  const setExportColors = (scene) => {
+    const originalMaterials = new Map();
+    const originalTextColors = new Map();
+
+    scene.traverse((child) => {
+      if (child.type === "Mesh") {
+        // Zapisz oryginalny materiał
+        originalMaterials.set(child.uuid, child.material);
+
+        // Zamień na MeshBasicMaterial ciemnoszary, pełna nieprzezroczystość, bez wireframe
+        child.material = new THREE.MeshBasicMaterial({
+          color: 0xFFFFFF,
+          opacity: 1,
+          transparent: false,
+          wireframe: false,
+        });
+      }
+      // KAŻDY obiekt typu Text na scenie
+      if (child.type === "Text" && child.material && child.material.color) {
+        originalTextColors.set(child.uuid, child.material.color.clone());
+        child.material.color.setHex(0x000000); // Czarny
+      }
+    });
+
+    return { originalMaterials, originalTextColors };
+  };
+
+  // Funkcja do przywrócenia oryginalnych kolorów
+  const restoreOriginalColors = (scene, originalMaterials, originalTextColors) => {
+    scene.traverse((child) => {
+      if (child.type === "Mesh" && originalMaterials.has(child.uuid)) {
+        child.material = originalMaterials.get(child.uuid);
+      }
+      if (child.type === "Text" && child.material && originalTextColors.has(child.uuid)) {
+        child.material.color.copy(originalTextColors.get(child.uuid));
+      }
+    });
   };
 
   const exportMap = async () => {
-    setLoading(true); // Uruchomienie ładowania
-
-    // Ukryj obiekt o UUID="floor" na czas renderowania
-    hideObjectByUUID(scene, "floor");
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const canvasContext = canvas.getContext("2d");
-
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      preserveDrawingBuffer: true, // Pozostawienie zawartości canvasu po renderowaniu
-    });
-    renderer.setSize(tileSize, tileSize);
-    renderer.setClearColor(0xffffff, 1);
-
-    // Renderowanie kafelków
-    for (let y = 0; y < height; y += tileSize) {
-      for (let x = 0; x < width; x += tileSize) {
-        const tileWidth = Math.min(tileSize, width - x);
-        const tileHeight = Math.min(tileSize, height - y);
-        renderTile(
-          renderer,
-          scene,
-          camera,
-          x,
-          y,
-          tileWidth,
-          tileHeight,
-          canvasContext,
-          width,
-          height
-        );
-      }
+    if (!gl) {
+      alert("Renderer (gl) nie jest dostępny! Eksport niemożliwy.");
+      setLoading(false);
+      return;
     }
 
-    // Przywróć widoczność obiektu o UUID="floor" po renderowaniu
-    showObjectByUUID(scene, "floor");
+    setLoading(true);
+    await new Promise(r => setTimeout(r, 100));
 
-    // Eksportowanie danych do pliku
-    if (exportFormat === "JPG") {
-      const dataUrl = canvas.toDataURL("image/jpeg", 1.0); // 1.0 oznacza maksymalną jakość JPEG
-      const link = document.createElement("a");
-      link.href = dataUrl;
-      link.download = "scene.jpg";
-      link.click();
-    } else if (exportFormat === "PDF") {
-      const dataUrl = canvas.toDataURL("image/jpeg", 1.0);
-      const pdfDoc = await PDFDocument.create();
-      const page = pdfDoc.addPage([width, height]);
-      const jpgImage = await pdfDoc.embedJpg(dataUrl);
-      page.drawImage(jpgImage, {
-        x: 0,
-        y: 0,
-        width: width,
-        height: height,
-      });
-      const pdfBytes = await pdfDoc.save();
+    // Ukryj ściany i ustaw kolory eksportowe
+    hideWalls(scene);
+    const { originalMaterials, originalTextColors } = setExportColors(scene);
 
-      const blob = new Blob([pdfBytes], { type: "application/pdf" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "scene.pdf";
-      link.click();
-    }
+    // Ustaw wysoką rozdzielczość
+    const exportWidth = 2000; // Dla testu mniejsza rozdzielczość!
+    const exportHeight = 2000;
+    const originalSize = gl.getSize(new THREE.Vector2());
+    const originalPixelRatio = gl.getPixelRatio();
 
-    setLoading(false); // Zakończenie ładowania
+    gl.setSize(exportWidth, exportHeight, false);
+    gl.setPixelRatio(1);
+
+    if (camera && camera.updateProjectionMatrix) camera.updateProjectionMatrix();
+    if (camera && camera.updateMatrixWorld) camera.updateMatrixWorld(true);
+
+    gl.render(scene, camera);
+
+    const dataUrl = gl.domElement.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = 'scene.png';
+    link.click();
+
+    gl.setSize(originalSize.x, originalSize.y, false);
+    gl.setPixelRatio(originalPixelRatio);
+
+    // Przywróć oryginalne kolory i widoczność ścian
+    restoreOriginalColors(scene, originalMaterials, originalTextColors);
+    showWalls(scene);
+
+    setLoading(false);
     onClose();
   };
 
@@ -201,6 +218,15 @@ export const ExportModal = ({ isOpen, onClose, scene, camera }) => {
                   <option value="2">Dział 2</option>
                   <option value="3">Dział 3</option>
                 </select>
+              </div>
+            </div>
+
+            <div className="export-modal__content__item">
+              <h2>Informacje o eksporcie</h2>
+              <div className="export-modal__content__item__info">
+                <p>Rozmiar eksportu: {width} x {height} pikseli</p>
+                <p>Format: {exportFormat}</p>
+                <p>Uwaga: Ściany zostaną ukryte, elementy będą białe z czarną czcionką</p>
               </div>
             </div>
 

@@ -35,7 +35,7 @@ import { Aligment } from "./components/models/Aligment";
 import { TopBar } from "./components/TopBar/TopBar";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { isNumber, trim } from "lodash";
+import { isNumber, trim, remove } from "lodash";
 import { SaveConfigToAPI } from "./components/models/SaveConfigToAPI";
 import { CopingGroupElements } from "./components/models/CopingGroupElements";
 import { SetAddressModal } from "./components/Modal/SetAddressModal/SetAddressModal";
@@ -60,13 +60,21 @@ import { AddWallComponent } from "./components/AddWallComponent";
 import { PrinterButton } from "./components/PrinterButton";
 import CameraController from "./components/Camera/CameraController";
 import { InventoryModal } from "./components/Modal/InventoryModal/InventoryModal";
-import { ExportModal } from "./components/Modal/ExportModal/ExportModal";
 import ArrowMoveItems from "./components/models/ArrowMoveElements";
 import { BatteryMenu } from "./components/BatteryMenu/BatteryMenu";
+import ExportSelection from "./components/ExportSelection/ExportSelection";
 
 // Funkcja pomocnicza do pobierania parametrów zapytania z URL
 function useQuery() {
   return new URLSearchParams(useLocation().search);
+}
+
+function ThreeRefsProvider({ setThreeRefs }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    setThreeRefs({ gl, scene, camera });
+  }, [gl, scene, camera, setThreeRefs]);
+  return null;
 }
 
 // Główny komponent aplikacji
@@ -157,6 +165,13 @@ const App = ({ salesman }) => {
   const [settingNewPOK, setSettingNewPOK] = useState(false); // Stan ustawiania nowego POK
   // Dodanie stanu do przechowywania pozycji myszy
   const mousePosition = useRef({ x: 0, y: 0 });
+  const [threeRefs, setThreeRefs] = useState({});
+
+  // Export selection states
+  const [exportSelectionActive, setExportSelectionActive] = useState(false);
+  const [exportSelectionArea, setExportSelectionArea] = useState(null);
+  const [originalCameraPosition, setOriginalCameraPosition] = useState(null);
+  const [originalCameraTarget, setOriginalCameraTarget] = useState(null);
 
   // Pobieranie parametrów zapytania z URL
   const query = useQuery();
@@ -464,13 +479,13 @@ const App = ({ salesman }) => {
           if (editMode === "2") {
             allObjects2[item.name] = new THREE.BoxGeometry(
               item.width / 100,
-              item.height / 100 / 2,
+              item.height / 100,
               item.depth / 100
             );
           } else {
             allObjects2[item.name] = new THREE.BoxGeometry(
               item.width / 100 - 0.1,
-              item.height / 100 / 2,
+              item.height / 100,
               item.depth / 100 - 0.1
             );
           }
@@ -563,7 +578,7 @@ const App = ({ salesman }) => {
                     department: item.department,
                     shape: item.objectName,
                     color: color,
-                    position: [item.x / 100, item.z / 100, item.y / 100],
+                    position: [item.x / 100, (item.height / 100 / 2), item.y / 100],
                     allObjects: allObjects,
                     editMode: editMode,
                     rotation: item.rotation,
@@ -680,7 +695,7 @@ const App = ({ salesman }) => {
                   department: item.department,
                   shape: item.objectName,
                   color: color,
-                  position: [item.x / 100, item.z / 100, item.y / 100],
+                  position: [item.x / 100, (item.z / 100) + (item.height / 100 / 2), item.y / 100],
                   allObjects: allObjects,
                   editMode: editMode,
                   rotation: item.rotation,
@@ -771,7 +786,7 @@ const App = ({ salesman }) => {
   useEffect(() => {
     if (transformControlsMode === "translate") {
       setShowX(true);
-      setShowY(false);
+      setShowY(true);
       setShowZ(true);
     }
     if (transformControlsMode === "rotate") {
@@ -1152,6 +1167,121 @@ const App = ({ salesman }) => {
       setContextMenu({ show: false });
     }
 
+    if (contextMenuAction && contextMenuAction.type === "splitByDimensions") {
+      // Podział elementu według wymiarów (pięter)
+      if (selected.length === 1) {
+        const element = selected[0];
+        const floors = contextMenuAction.value;
+        
+        // Znajdź odpowiedni element z objectOnCanvas na podstawie uniqueId
+        const canvasElement = objectOnCanvas.find(item => item.props.uniqueId === element.uuid);
+        
+        if (!canvasElement) {
+          toast.error("Nie można znaleźć elementu w canvas", { type: "error" });
+          setContextMenuAction(null);
+          setContextMenu({ show: false });
+          return;
+        }
+        
+        // Debugowanie - sprawdź strukturę elementu
+        console.log("Element structure:", element);
+        console.log("Canvas element:", canvasElement);
+        console.log("Element geometry:", element.geometry);
+        console.log("Element geometry.parameters:", element.geometry?.parameters);
+        
+        // Sprawdź czy element ma geometry.parameters
+        if (!element.geometry || !element.geometry.parameters) {
+          toast.error("Element nie ma wymaganych właściwości geometrii", { type: "error" });
+          setContextMenuAction(null);
+          setContextMenu({ show: false });
+          return;
+        }
+        
+        // Sprawdź czy element ma właściwość height
+        if (!element.geometry.parameters.height) {
+          toast.error("Element nie ma właściwości wysokości", { type: "error" });
+          setContextMenuAction(null);
+          setContextMenu({ show: false });
+          return;
+        }
+        
+        // Bezpieczne pobranie wysokości
+        const elementHeight = element.geometry.parameters.height || 1; // Domyślna wysokość 1
+        const dividedHeight = elementHeight / floors; // Podziel wysokość przez liczbę pięter
+        const gapBetweenFloors = 0; // Usunięto odstępy między piętrami
+        
+        // Funkcja generująca losowy kolor
+        const getRandomColor = () => {
+          const colors = [
+            '#FF6B6B', // czerwony
+            '#4ECDC4', // turkusowy
+            '#45B7D1', // niebieski
+            '#96CEB4', // zielony
+            '#FFEAA7', // żółty
+            '#DDA0DD', // fioletowy
+            '#FFB347', // pomarańczowy
+            '#98D8C8', // miętowy
+            '#F7DC6F', // złoty
+            '#BB8FCE'  // lawendowy
+          ];
+          return colors[Math.floor(Math.random() * colors.length)];
+        };
+        
+        // Usuń oryginalny element z mapy
+        const filteredArray = objectOnCanvas.filter(item => item.props.uniqueId !== element.uuid);
+        setObjectOnCanvas(filteredArray);
+        setSelected([]);
+        
+        // Oblicz pozycję startową - element może być częściowo pod podłogą
+        const baseY = element.position.y - (elementHeight / 2);
+        const width = element.geometry.parameters.width; // Usunięto powiększenie o 10cm
+        const depth = element.geometry.parameters.depth;
+        
+        // Dodaj nowe elementy (piętra) jeden na drugim
+        for (let i = 0; i < floors; i++) {
+          setTimeout(() => {
+            const newGeometry = new THREE.BoxGeometry(width, dividedHeight, depth);
+            // Każde piętro: środek = baseY + (i + 0.5) * dividedHeight (bez odstępów)
+            const centerY = baseY + (i + 0.5) * dividedHeight;
+            AddItemToCanvas({
+              setObjectOnCanvas,
+              key: `${element.uuid}_floor_${i}`,
+              shapeUid: `${element.uuid}_floor_${i}`,
+              uniqueId: `${element.uuid}_floor_${i}`,
+              shapeId: canvasElement.props.shapeId,
+              address: canvasElement.props.address || `${element.uuid} - Piętro ${i + 1}`,
+              department: canvasElement.props.department,
+              shape: canvasElement.props.shape, // Użyj shape z canvas element
+              color: getRandomColor(), // Losowy kolor dla każdego piętra
+              position: [
+                element.position.x,
+                centerY,
+                element.position.z
+              ],
+              geometry: newGeometry,
+              allObjects: allObjects,
+              editMode: editMode,
+              rotation: element.rotation.y,
+              // Dodaj brakujące właściwości
+              sectionId: canvasElement.props.sectionId,
+              sectionColors: sectionColors,
+              duplicate: canvasElement.props.duplicate,
+              selected: false,
+              addressOnly: canvasElement.props.addressOnly,
+              attributes: canvasElement.props.attributes,
+              showAllSides: true, // Wyświetl teksty na wszystkich stronach
+              floorIndex: i, // Indeks piętra dla animacji
+              totalFloors: floors, // Całkowita liczba pięter
+            });
+          }, i * 100); // Opóźnienie między dodawaniem pięter
+        }
+        
+        toast(`Element podzielony na ${floors} pięter`, { type: "success" });
+      }
+      setContextMenuAction(null);
+      setContextMenu({ show: false });
+    }
+
     if (contextMenuAction === "reloadCatalogue") {
       getCatalogueRows();
       setContextMenuAction(null);
@@ -1258,13 +1388,21 @@ const App = ({ salesman }) => {
       if (event.ctrlKey && event.key === "v") {
         // handlePaste(event);
       }
+      // Cancel export selection with Escape key
+      if (event.key === "Escape" && exportSelectionActive) {
+        setShowExportModal(false);
+        setExportSelectionActive(false);
+        setExportSelectionArea(null);
+        resetCameraPosition();
+        document.body.style.cursor = "default";
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [history, sceneData]);
+  }, [history, sceneData, exportSelectionActive]);
 
   // Efekt uruchamiany po zmianie wybranych elementów
   useEffect(() => {
@@ -1316,6 +1454,19 @@ const App = ({ salesman }) => {
       // });
     }
   }, [POKposition]);
+
+  useEffect(() => {
+      axios.get(API_URL2 + `/VirtualStore/${shopId}/POK`)
+        .then((response) => {
+          console.log('response', response)
+          setPOKposition({x: response.data[0].x/100*-1, y:0, z: response.data[0].y/100})
+          setSettingNewPOK(false);
+        })
+        .catch((error) => {
+        console.log(error);
+      });
+    
+  }, []);
 
   // Funkcja do zapisywania skali
   const saveScale = () => {
@@ -1627,6 +1778,239 @@ const App = ({ salesman }) => {
     return item;
   };
 
+  // Function to handle export selection completion
+  const handleExportSelectionComplete = (selection) => {
+    if (!selection || !selection.center || !selection.width || !selection.height) {
+      toast.error('Nieprawidłowy obszar zaznaczenia', { type: "error" });
+      return;
+    }
+
+    setExportSelectionArea(selection);
+    
+    // Store original camera position and target
+    if (cameraRef.current && controlsRef.current) {
+      setOriginalCameraPosition(cameraRef.current.position.clone());
+      setOriginalCameraTarget(controlsRef.current.target.clone());
+    }
+    
+    // Center camera on selection
+    centerCameraOnSelection(selection);
+    
+    // Capture and save image after a short delay
+    setTimeout(() => {
+      // Hide UI elements temporarily for clean capture
+      const uiElements = document.querySelectorAll(`
+        .export-selection-overlay,
+        .printer-button,
+        .top-bar,
+        .right-toolbar,
+        .left-menu,
+        .right-menu,
+        .bottom-summary-bar,
+        .switcher-3d,
+        .battery-menu,
+        .context-menu,
+        .modal
+      `);
+      
+      // Store original display values
+      const originalDisplays = [];
+      uiElements.forEach((element, index) => {
+        if (element && element.style) {
+          originalDisplays[index] = element.style.display;
+          element.style.display = 'none';
+        }
+      });
+      
+      // Hide selection rectangle by setting a flag
+      setExportSelectionActive(false);
+      
+      // Capture the canvas as image after a brief delay to ensure rectangle is hidden
+      setTimeout(() => {
+        const canvas = document.querySelector('canvas');
+        if (canvas && threeRefs.gl && threeRefs.camera && threeRefs.scene) {
+          try {
+            // Store original renderer settings
+            const originalPixelRatio = threeRefs.gl.getPixelRatio();
+            const originalSize = threeRefs.gl.getSize(new THREE.Vector2());
+            
+            // Calculate optimal canvas size based on selection aspect ratio
+            const aspectRatio = selection.width / selection.height;
+            const maxSize = 4000; // Maximum resolution for good quality and performance
+            let width, height;
+            
+            if (aspectRatio > 1) {
+              width = maxSize;
+              height = maxSize / aspectRatio;
+            } else {
+              height = maxSize;
+              width = maxSize * aspectRatio;
+            }
+            
+            // Ensure minimum size for good quality
+            width = Math.max(width, 2000);
+            height = Math.max(height, 2000);
+            
+            // Temporarily set renderer resolution for capture
+            threeRefs.gl.setPixelRatio(1);
+            threeRefs.gl.setSize(width, height, false);
+            
+            // Update camera aspect ratio for the new size
+            threeRefs.camera.aspect = width / height;
+            threeRefs.camera.updateProjectionMatrix();
+            
+            // Force a render to ensure everything is ready
+            threeRefs.gl.render(threeRefs.scene, threeRefs.camera);
+            
+            // Create a temporary canvas for the image
+            const tempCanvas = document.createElement('canvas');
+            const tempContext = tempCanvas.getContext('2d');
+            
+            tempCanvas.width = width;
+            tempCanvas.height = height;
+            
+            // Enable image smoothing for better quality
+            tempContext.imageSmoothingEnabled = true;
+            tempContext.imageSmoothingQuality = 'high';
+            
+            // Draw the canvas onto the temp canvas
+            tempContext.drawImage(canvas, 0, 0, width, height);
+            
+            // Restore original renderer settings
+            threeRefs.gl.setPixelRatio(originalPixelRatio);
+            threeRefs.gl.setSize(originalSize.x, originalSize.y, false);
+            threeRefs.camera.aspect = originalSize.x / originalSize.y;
+            threeRefs.camera.updateProjectionMatrix();
+            
+            // Convert to blob and download
+            tempCanvas.toBlob((blob) => {
+              if (blob) {
+                // Create download link
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `map_export_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.jpg`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                // Show success message with resolution info
+                toast.success(`Obraz został zapisany jako JPG (${width}x${height}px)`, { type: "success" });
+              } else {
+                toast.error('Nie udało się utworzyć obrazu', { type: "error" });
+              }
+              
+              // Restore UI elements
+              uiElements.forEach((element, index) => {
+                if (element && element.style && originalDisplays[index] !== undefined) {
+                  element.style.display = originalDisplays[index];
+                }
+              });
+              
+              // Reset camera position and clean up
+              resetCameraPosition();
+              setShowExportModal(false);
+              setExportSelectionActive(false);
+              setExportSelectionArea(null);
+              document.body.style.cursor = "default";
+            }, 'image/jpeg', 0.95); // High JPEG quality
+          } catch (error) {
+            console.error('Error during export:', error);
+            toast.error('Wystąpił błąd podczas eksportu', { type: "error" });
+            
+            // Restore UI elements on error
+            uiElements.forEach((element, index) => {
+              if (element && element.style && originalDisplays[index] !== undefined) {
+                element.style.display = originalDisplays[index];
+              }
+            });
+            
+            resetCameraPosition();
+            setShowExportModal(false);
+            setExportSelectionActive(false);
+            setExportSelectionArea(null);
+            document.body.style.cursor = "default";
+          }
+        } else {
+          // Restore UI elements if capture failed
+          uiElements.forEach((element, index) => {
+            if (element && element.style && originalDisplays[index] !== undefined) {
+              element.style.display = originalDisplays[index];
+            }
+          });
+          
+          toast.error('Nie udało się zapisać obrazu - brak wymaganych komponentów', { type: "error" });
+          resetCameraPosition();
+          setShowExportModal(false);
+          setExportSelectionActive(false);
+          setExportSelectionArea(null);
+          document.body.style.cursor = "default";
+        }
+      }, 200); // Reduced delay for better responsiveness
+    }, 300);
+  };
+
+  // Function to center camera on selection area
+  const centerCameraOnSelection = (selection) => {
+    if (!cameraRef.current || !controlsRef.current || !selection) return;
+    
+    const { center, width, height } = selection;
+    
+    // Validate selection data
+    if (!center || typeof width !== 'number' || typeof height !== 'number' || width <= 0 || height <= 0) {
+      console.error('Invalid selection data:', selection);
+      return;
+    }
+    
+    // Calculate appropriate camera distance based on selection size and field of view
+    const fov = cameraRef.current.fov * (Math.PI / 180); // Convert to radians
+    
+    // Calculate camera distance to fit the selection in view
+    // Use the larger dimension to ensure the selection fits completely
+    const maxDimension = Math.max(width, height);
+    const cameraDistance = (maxDimension / 2) / Math.tan(fov / 2) * 1.1; // 10% padding
+    
+    // Ensure minimum camera distance for visibility
+    const finalCameraDistance = Math.max(cameraDistance, 2);
+    
+    // Set camera position - use correct coordinate mapping for top-down view
+    // In this coordinate system: X is left-right, Z is forward-backward, Y is up-down
+    cameraRef.current.position.set(
+      center.x,           // X coordinate (left-right)
+      finalCameraDistance, // Y coordinate (height above ground)
+      center.z            // Z coordinate (forward-backward)
+    );
+    
+    // Set camera target to the center of the selection on the ground plane
+    controlsRef.current.target.set(
+      center.x,  // Target X
+      0,         // Target Y (ground level)
+      center.z   // Target Z
+    );
+    
+    // Update camera and controls
+    cameraRef.current.updateProjectionMatrix();
+    controlsRef.current.update();
+    
+    // Force a render to ensure the camera position is applied
+    if (threeRefs.gl && threeRefs.scene) {
+      threeRefs.gl.render(threeRefs.scene, threeRefs.camera);
+    }
+  };
+
+  // Function to reset camera to original position
+  const resetCameraPosition = () => {
+    if (!cameraRef.current || !controlsRef.current) return;
+    
+    if (originalCameraPosition && originalCameraTarget) {
+      cameraRef.current.position.copy(originalCameraPosition);
+      controlsRef.current.target.copy(originalCameraTarget);
+      cameraRef.current.updateProjectionMatrix();
+      controlsRef.current.update();
+    }
+  };
+
   useEffect(() => {
     if (view2D) {
       centerMapToWalls(walls);
@@ -1648,6 +2032,19 @@ const App = ({ salesman }) => {
     }
   }, [objectOnCanvas, batteryLoaded]);
 
+  // Effect to handle export modal activation
+  useEffect(() => {
+    if (showExportModal) {
+      setExportSelectionActive(true);
+      // Change cursor to indicate selection mode
+      document.body.style.cursor = "crosshair";
+    } else {
+      setExportSelectionActive(false);
+      setExportSelectionArea(null);
+      // Reset cursor
+      document.body.style.cursor = "default";
+    }
+  }, [showExportModal]);
 
   useEffect(() => {
     if (settingNewPOK) {
@@ -1665,14 +2062,12 @@ const App = ({ salesman }) => {
           setSettingNewPOK(false);
         })
         .catch((error) => {
-        console.log(error);
+    console.log('POKposition useEffect', POKposition).log(error);
       });
     }
-    console.log('POKposition useEffect', POKposition)
   }, [POKposition]);
 
   useEffect(() => {
-    
       axios.get(API_URL2 + `/VirtualStore/${shopId}/POK`)
         .then((response) => {
           console.log('response', response)
@@ -1690,7 +2085,7 @@ const App = ({ salesman }) => {
       className="App"
       style={{
         cursor:
-          getLocationsMode || scLocationsMode || addingWallMode || scaleModal || settingNewPOK
+          getLocationsMode || scLocationsMode || addingWallMode || scaleModal || settingNewPOK || exportSelectionActive
             ? "crosshair"
             : "default",
       }}
@@ -1698,6 +2093,18 @@ const App = ({ salesman }) => {
       {!mapDataLoaded && <LoaderComponent />}
       {mapLoading ? <LoaderComponent /> : ""}
       {dataLoading ? <LoaderComponent /> : ""}
+
+      {exportSelectionActive && (
+        <div className="export-selection-overlay">
+          Zaznacz obszar do zapisania jako JPG
+          <small>
+            Przytrzymaj CTRL i przeciągnij aby zaznaczyć prostokąt
+          </small>
+          <small style={{ fontSize: "12px", opacity: 0.6, marginTop: "5px" }}>
+            Naciśnij ESC aby anulować
+          </small>
+        </div>
+      )}
 
       {batteryShowMode && selected.length === 1 && (
         <BatteryMenu selectedItem={selected[0]} />
@@ -1899,14 +2306,7 @@ const App = ({ salesman }) => {
           {helpModalActive ? <HelpModal /> : ""}
         </>
       )}
-      <ExportModal
-        isOpen={showExportModal}
-        onClose={() => {
-          setShowExportModal(false);
-        }}
-        scene={sceneData}
-        camera={cameraRef.current}
-      />
+
       <Suspense fallback={<LoaderComponent />}>
         <Canvas
           itemID="canvas"
@@ -1914,6 +2314,7 @@ const App = ({ salesman }) => {
           // onWheel={() => wheelHandler()}
           // frameloop="demand"
         >
+          <ThreeRefsProvider setThreeRefs={setThreeRefs} />
           <ArrowMoveItems selected={selected} />
           <CameraController
             key={centerAtElementAddress}
@@ -1950,6 +2351,16 @@ const App = ({ salesman }) => {
             />
           )}
 
+          {exportSelectionActive && (
+            <ExportSelection
+              isActive={exportSelectionActive}
+              onSelectionComplete={handleExportSelectionComplete}
+              cameraRef={cameraRef}
+              controlsRef={controlsRef}
+              setShowExportModal={setShowExportModal}
+            />
+          )}
+
           <PerspectiveCamera
             ref={cameraRef}
             makeDefault
@@ -1968,6 +2379,12 @@ const App = ({ salesman }) => {
                 ? [centerMap[0], 0, centerMap[1] + 0.01]
                 : [centerMap[0] + 0.01, 0, centerMap[1]]
             }
+            onMouseMove={() => {
+              // Wymuś ponowne renderowanie sceny przy ruchu kamery
+              if (canvasRef.current) {
+                canvasRef.current.requestRender();
+              }
+            }}
           />
 
           {active && selected.length === 1 && editMode === "2" && (

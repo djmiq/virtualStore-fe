@@ -19,7 +19,9 @@ import {
 import { useEffect, useRef } from "react";
 import { ChooseStepComponent } from "./ContextMenuItem/ChooseStepComponent";
 import { MoveElementsComponent } from "./ContextMenuItem/MoveElementsComponent";
+import { SplitByDimensionsComponent } from "./ContextMenuItem/SplitByDimensionsComponent";
 import { IoMdCut } from "react-icons/io";
+import { MdLayers } from "react-icons/md";
 
 // Komponent ContextMenu
 export const ContextMenu = (props) => {
@@ -161,6 +163,19 @@ export const ContextMenu = (props) => {
               icon={<IoMdCut />}
               name="Podziel element"
               disabled={selectedItems > 0 ? false : true}
+            />
+          </div>
+          {/* Element menu kontekstowego do podziału według wymiarów */}
+          <div>
+            <ContextMenuItem
+              icon={<MdLayers />}
+              name="Podziel na piętra"
+              disabled={selectedItems === 1 ? false : true}
+              additional={
+                <SplitByDimensionsComponent
+                  setContextMenuAction={setContextMenuAction}
+                />
+              }
             />
           </div>
           {/* Element menu kontekstowego do obrotu zaznaczonych elementów */}

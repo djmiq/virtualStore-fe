@@ -11,6 +11,7 @@ export const PrinterButton = (props) => {
         setShowExportModal((prev) => !prev);
       }}
       id="3D-icon"
+      title="Zapisz zaznaczony obszar jako JPG"
     >
       <IoMdPrint />
     </div>

@@ -1,0 +1,32 @@
+.button-style {
+  cursor: pointer;
+  background-color: grey;
+  margin: 0 2px;
+  border-radius: 3px;
+  outline: 0;
+  border: 0;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.enable-style {
+  background-color: white;
+  cursor: pointer;
+  margin: 0 2px;
+  border-radius: 3px;
+  outline: 0;
+  border: 0;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.floors-input {
+  width: 40px;
+  padding: 5px;
+  border-radius: 5px;
+  border: 1px solid #555;
+  background-color: #333;
+  color: #eee;
+  margin: 4px;
+  text-align: center;
+} 

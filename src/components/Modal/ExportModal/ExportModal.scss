@@ -74,6 +74,20 @@
         padding: 8px;
         width: 100%;
       }
+
+      .export-modal__content__item__info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        width: 100%;
+        
+        p {
+          margin: 4px 0;
+          font-size: 0.9rem;
+          color: #ccc;
+        }
+      }
     }
   }
 
