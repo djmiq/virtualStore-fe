@@ -24,6 +24,10 @@ RUN apk add --no-cache gettext
 # Copy built files from build stage
 COPY --from=build /app/build /usr/share/nginx/html
 
+# Verify build files were copied correctly
+RUN ls -la /usr/share/nginx/html/ && \
+    test -f /usr/share/nginx/html/index.html || (echo "ERROR: index.html not found!" && exit 1)
+
 # Copy nginx configuration template
 COPY nginx.conf.template /etc/nginx/templates/nginx.conf.template
 
