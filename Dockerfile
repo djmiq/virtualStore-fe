@@ -24,5 +24,15 @@ RUN apk add --no-cache gettext
 # Copy built files from build stage
 COPY --from=build /app/build /usr/share/nginx/html
 
+# Copy nginx configuration template
+COPY nginx.conf.template /etc/nginx/templates/nginx.conf.template
+
+# Copy startup script
+COPY start-nginx.sh /start-nginx.sh
+RUN chmod +x /start-nginx.sh
+
 # Expose port (will be set by Cloud Run via PORT env var)
 EXPOSE 8080
+
+# Start nginx with environment variable substitution
+CMD ["/start-nginx.sh"]
