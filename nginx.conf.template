@@ -16,19 +16,35 @@ server {
     add_header X-XSS-Protection "1; mode=block" always;
 
     # Cache static assets (must come before location /)
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|map)$ {
+    # These files exist physically and should be served directly
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|map|json|bin|gltf)$ {
         expires 1y;
         add_header Cache-Control "public, immutable";
         try_files $uri =404;
     }
 
-    # Handle React Router (client-side routing with hash)
-    # Since we use HashRouter, all routes should serve index.html
+    # Serve static files from static directory
+    location /static/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # Serve other static files (img, models, etc.)
+    location ~* ^/(img|models|logo|manifest|robots)/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # Handle React Hash Router
+    # For HashRouter, everything after # is handled client-side
+    # So we always serve index.html for any path
     location / {
         try_files $uri $uri/ /index.html;
     }
 
-    # Ensure index.html is always served for root
+    # Ensure index.html is served for root path
     location = / {
         try_files /index.html =404;
     }
